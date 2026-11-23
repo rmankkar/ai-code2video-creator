@@ -4,7 +4,7 @@
  *
  * Runs on port 3003 (Remotion Studio uses 3000).
  * Endpoints:
- *   GET    /                      -> serves the UI (public/ui/index.html)
+ *   GET    /                      -> serves the UI (ui/index.html)
  *   GET    /api/topics            -> list topic folders under out/
  *   POST   /api/generate/all      -> run `npm run generate:all "<topic>"`
  *   POST   /api/generate/video    -> run `npm run generate:video "<topic>"`
@@ -31,7 +31,7 @@ const app = express();
 const PORT = 3003;
 
 const OUT_ROOT = resolve('out');
-const PUBLIC_UI = resolve('public/ui');
+const PUBLIC_UI = resolve('ui');
 
 app.use(cors());
 app.use(express.json());

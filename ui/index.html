@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Video Generator</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #0f0f14;
+    --card: #1a1a24;
+    --text: #f5f5f5;
+    --muted: #9494a6;
+    --accent: #7c6bff;
+    --accent-hover: #9a8cff;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --border: #2a2a3a;
+  }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .logo {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #7c6bff, #22c55e);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 14px; color: #fff;
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.5px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .input-row { grid-template-columns: 1fr; }
+  }
+  input[type="text"] {
+    width: 100%;
+    background: #0f0f16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: transform .05s, filter .2s, opacity .2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+  }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.1); }
+  .btn-secondary { background: #242430; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:not(:disabled):hover { background: #2e2e3c; }
+  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--muted); margin-bottom: 12px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #333; }
+  .dot.running { background: var(--warn); box-shadow: 0 0 0 4px rgba(245,158,11,0.2); animation: pulse 2s infinite; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+
+  .logs {
+    background: #0b0b10;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    height: 260px;
+    overflow: auto;
+    padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .log-line { margin: 0 0 6px; white-space: pre-wrap; }
+  .log-line.run { color: #93c5fd; }
+  .log-line.ok { color: var(--ok); }
+  .log-line.err { color: var(--danger); }
+
+  .topics { display: grid; gap: 10px; }
+  .topic {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #16161e; border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px;
+  }
+  .topic.has-mp4 { border-color: #374151; }
+  .topic-name { font-weight: 600; font-size: 14px; }
+  .topic-actions { display: flex; gap: 8px; }
+  .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+
+  .video-card {
+    border-top: 1px solid var(--border);
+    padding-top: 16px; margin-top: 16px;
+  }
+  video { width: 100%; border-radius: 12px; background: #000; display: block; margin-bottom: 10px; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px 0; }
+
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">▶</div>
+    <div>
+      <h1>AI Video Generator</h1>
+      <p class="subtitle">Turn a topic into a vertical short video — script, audio, captions, metadata, and MP4.</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Idle</span>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="topic" placeholder="Enter a topic (e.g. AI in Gaming)" autocomplete="off">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btnAll" onclick="run('all')">Generate All (Script + Audio + Metadata)</button>
+      <button class="btn btn-secondary" id="btnVideo" onclick="run('video')">Generate Video (MP4)</button>
+    </div>
+    <p class="hint">Run <b>Generate All</b> first, then <b>Generate Video</b>. Each topic gets its own folder under <code>out/<short-topic>/</code>.</p>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14px;">Logs</strong>
+      <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
+    </div>
+    <div class="logs" id="logs"></div>
+  </div>
+
+  <div class="card">
+    <strong style="font-size:14px;">Topics</strong>
+    <div class="topics" id="topics"></div>
+  </div>
+
+  <div id="videoCard" class="card video-card" style="display:none;">
+    <strong style="font-size:14px;">Video</strong>
+    <video id="video" controls playsinline poster=""></video>
+    <div class="btn-group" style="margin-top:8px;">
+      <button class="btn btn-primary btn-sm" onclick="downloadVideo()">Download MP4</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const topicInput = document.getElementById('topic');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const btnAll = document.getElementById('btnAll');
+  const btnVideo = document.getElementById('btnVideo');
+  const logsEl = document.getElementById('logs');
+  const topicsEl = document.getElementById('topics');
+  const videoCard = document.getElementById('videoCard');
+  const videoEl = document.getElementById('video');
+
+  let eventSource = null;
+
+  function log(msg, kind = '') {
+    const line = document.createElement('div');
+    line.className = 'log-line ' + kind;
+    line.textContent = msg;
+    logsEl.appendChild(line);
+    logsEl.scrollTop = logsEl.scrollHeight;
+  }
+  function clearLogs() { logsEl.innerHTML = ''; }
+
+  function setRunning(running, topic, kind) {
+    statusDot.className = 'dot ' + (running ? 'running' : '');
+    statusText.textContent = running
+      ? `${kind} "${topic}" running…`
+      : 'Idle';
+    btnAll.disabled = running;
+    btnVideo.disabled = running;
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json', ...opts.headers },
+      ...opts,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async function run(kind) {
+    const topic = topicInput.value.trim();
+    if (!topic) { log('⚠️ Please enter a topic.', 'err'); return; }
+    try {
+      await api('/api/generate/' + kind, { method: 'POST', body: JSON.stringify({ topic }) });
+      log(`▶ Started ${kind} "${topic}"`, 'run');
+    } catch (e) {
+      log('❌ ' + e.message, 'err');
+    }
+    refreshTopics();
+  }
+
+  async function refreshTopics() {
+    try {
+      const topics = await api('/api/topics');
+      topicsEl.innerHTML = '';
+      if (topics.length === 0) {
+        topicsEl.innerHTML = '<div class="empty">No topics yet. Generate one above.</div>';
+      }
+      for (const t of topics) {
+        const el = document.createElement('div');
+        el.className = 'topic' + (t.hasMp4 ? ' has-mp4' : '');
+        el.innerHTML = `
+          <div>
+            <div class="topic-name">${escapeHtml(t.name)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">out/${escapeHtml(t.slug)}/</div>
+          </div>
+          <div class="topic-actions">
+            ${t.hasMp4 ? `
+              <button class="btn btn-primary btn-sm" onclick="playVideo('${escapeAttr(t.slug)}')">Play</button>
+            ` : `
+              <button class="btn btn-secondary btn-sm" disabled>Video pending</button>
+            `}
+          </div>
+        `;
+        topicsEl.appendChild(el);
+      }
+    } catch (e) {
+      log('❌ Failed to load topics: ' + e.message, 'err');
+    }
+  }
+
+  async function refreshStatus() {
+    try {
+      const s = await api('/api/status');
+      setRunning(s.running, s.topic, s.kind);
+    } catch (e) {
+      // ignore status poll failures
+    }
+  }
+
+  function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function escapeAttr(s) { return s.replace(/"/g, '&quot;'); }
+
+  function playVideo(slug) {
+    videoCard.style.display = 'block';
+    videoEl.src = '/api/video/' + encodeURIComponent(slug);
+    videoEl.load();
+    videoEl.play().catch(() => {});
+    videoCard.scrollIntoView({ behavior: 'smooth' });
+  }
+  function downloadVideo() {
+    const slug = videoEl.src.split('/').pop();
+    const a = document.createElement('a');
+    a.href = '/api/video/' + encodeURIComponent(slug);
+    a.download = slug + '.mp4';
+    a.click();
+  }
+
+  // Connect SSE log stream
+  function connectSSE() {
+    if (eventSource) eventSource.close();
+    eventSource = new EventSource('/api/events');
+    eventSource.onmessage = (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.message) {
+          log(data.message);
+          // Process finished — re-check status to re-enable buttons
+          if (data.message.includes('exited with code')) {
+            setTimeout(() => { refreshStatus(); refreshTopics(); }, 500);
+          }
+        }
+      } catch {}
+    };
+    eventSource.onerror = () => {
+      eventSource.close();
+      setTimeout(connectSSE, 3000);
+    };
+  }
+
+  // Poll status + topics periodically
+  setInterval(() => {
+    refreshStatus();
+    refreshTopics();
+  }, 4000);
+
+  // Initial load
+  connectSSE();
+  refreshTopics();
+  refreshStatus();
+</script>
+</body>
+</html>

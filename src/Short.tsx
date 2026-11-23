@@ -11,7 +11,7 @@ import { VideoScript, ScriptScene, AudioManifest } from "./types/script";
 import { VIDEO_CONFIG } from "./config/video";
 import { AudioPlayer } from "./components/AudioPlayer";
 import { DynamicElements } from "./components/DynamicElements";
-import logoImage from "../public/assets/pixelpulse_logo.png";
+import logoImage from "../ui/pixelpulse_logo.png";
 
 interface ShortProps {
   script?: VideoScript;          // generated script passed directly (preferred)

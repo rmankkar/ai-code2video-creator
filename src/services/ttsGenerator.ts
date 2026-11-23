@@ -26,6 +26,10 @@ export interface TTSOptions {
   scriptTitle: string;
   enablePostProcessing?: boolean; // ffmpeg loudnorm + fades + compression
   enableSSML?: boolean; // use SSML prosody markup for natural pacing (macOS only)
+  audioUrlPrefix?: string; // public URL prefix for audio files (e.g. /audio/<slug>)
+  manifestPath?: string; // path to write audio-manifest.json
+  manifestTsPath?: string; // path to write audio-manifest.ts
+  captionsPath?: string; // path to write captions.vtt
 }
 
 // Platform-specific default voices
@@ -347,10 +351,10 @@ function generateSceneAudio(
   // Ensure output directory exists
   mkdirSync(outputDir, { recursive: true });
 
-  // Generate unique filename
+  // Generate unique filename (say on macOS natively writes AIFF, not WAV)
   const timestamp = Date.now();
-  const wavPath = resolve(outputDir, `scene-${sceneIndex}-${timestamp}.wav`);
-  const processedWavPath = resolve(outputDir, `scene-${sceneIndex}-${timestamp}-processed.wav`);
+  const wavPath = resolve(outputDir, `scene-${sceneIndex}-${timestamp}.${IS_MACOS ? 'aiff' : 'wav'}`);
+  const processedWavPath = resolve(outputDir, `scene-${sceneIndex}-${timestamp}-processed.${IS_MACOS ? 'aiff' : 'wav'}`);
   const mp3Path = resolve(outputDir, `scene-${sceneIndex}-${timestamp}.mp3`);
 
   console.log(`🔊 Generating audio for scene ${sceneIndex} (${scene.narration.length} chars, voice: ${voice}, rate: ${rate}wpm, platform: ${process.platform})...`);
@@ -421,7 +425,7 @@ function generateSceneAudio(
   const startFrame = previousEndFrame;
   const endFrame = startFrame + Math.ceil(durationMs / 1000 * fps);
 
-  const relativePath = `/audio/${basename(mp3Path)}`;
+  const relativePath = `${options.audioUrlPrefix ?? '/audio'}/${basename(mp3Path)}`;
 
   console.log(`   ✅ ${basename(mp3Path)} - ${durationMs}ms (frames ${startFrame}-${endFrame})`);
 
@@ -511,14 +515,14 @@ export async function generateAudioForScript(
     generatedAt: new Date().toISOString(),
     segments,
     totalDurationMs: concatDurationMs,
-    fullAudioPath: `/audio/${basename(concatMp3Path)}`,
+    fullAudioPath: `${mergedOptions.audioUrlPrefix ?? '/audio'}/${basename(concatMp3Path)}`,
   };
 
-  const manifestPath = resolve('src/generated/audio-manifest.json');
+  const manifestPath = mergedOptions.manifestPath ?? resolve('src/generated/audio-manifest.json');
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
-  const manifestTsPath = manifestPath.replace('.json', '.ts');
+  const manifestTsPath = mergedOptions.manifestTsPath ?? manifestPath.replace('.json', '.ts');
   const manifestTsContent = `// Auto-generated — do not edit manually
 import type { AudioManifest } from '../types/script';
 
@@ -540,7 +544,7 @@ export default manifest;
 /**
  * Generate WebVTT captions from audio manifest
  */
-export function generateCaptions(manifest: AudioManifest): string {
+export function generateCaptions(manifest: AudioManifest, captionsPath?: string): string {
   let vtt = 'WEBVTT\n\n';
 
   for (const segment of manifest.segments) {
@@ -550,9 +554,9 @@ export function generateCaptions(manifest: AudioManifest): string {
     vtt += `${startTime} --> ${endTime}\n${segment.text}\n\n`;
   }
 
-  const captionsPath = resolve('src/generated/captions.vtt');
-  writeFileSync(captionsPath, vtt);
-  console.log(`📝 Captions saved: ${captionsPath}`);
+  const resolvedCaptionsPath = captionsPath ?? resolve('src/generated/captions.vtt');
+  writeFileSync(resolvedCaptionsPath, vtt);
+  console.log(`📝 Captions saved: ${resolvedCaptionsPath}`);
 
   return vtt;
 }

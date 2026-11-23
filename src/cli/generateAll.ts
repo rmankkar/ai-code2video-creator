@@ -4,27 +4,13 @@
  * Usage: npm run generate:all "your topic here" [options]
  */
 
-import { resolve } from 'path';
+import { dirname } from 'path';
 import { generateScriptWithRetry } from '../services/scriptGenerator.js';
 import { VideoScript } from '../types/script.js';
 import { generateAudioForScript, generateCaptions, checkDependencies, getAvailableVoices } from '../services/ttsGenerator.js';
-import { validateScript } from '../types/script.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { generateMetadataFromScript, saveMetadata } from '../services/metadataGenerator.js';
-
-interface GenerateAllOptions {
-  topic: string;
-  customPrompt?: string;
-  voice?: string;
-  rate?: number;
-  outputDir?: string;
-  audience?: 'general' | 'gamers' | 'tech' | 'casual';
-  duration?: number;
-  metadataCustomPrompt?: string;
-  scriptOutputPath?: string;
-  listVoices?: boolean;
-  help?: boolean;
-}
+import { createTopicDir, refreshRenderInputs } from '../lib/output.js';
 
 function printHelp() {
   const platform = process.platform;
@@ -45,11 +31,11 @@ Options:
   --prompt, -p            Custom prompt addition for script generation
   --voice, -v             Voice name (default: platform-specific)
   --rate, -r              Speech rate in words/min (default: 165)
-  --output-dir, -o        Audio output directory (default: public/audio)
+  --output-dir, -o        Audio output directory (default: out/<short-topic>/audio/)
   --audience, -a          Target audience: general|gamers|tech|casual (default: gamers)
   --duration, -d          Video duration in seconds (default: 60)
   --metadata-prompt, -m   Custom instructions for metadata generation
-  --script-output, -s     Script output file path (default: src/generated/script.json)
+  --script-output, -s     Script output file path (default: out/<short-topic>/script.json)
   --list-voices           List available voices for current platform
   --help, -h              Show this help
 
@@ -58,6 +44,13 @@ Examples:
   npm run generate:all "Quality engineering" --prompt "Focus on enterprise" --audience tech
   npm run generate:all "Game dev tips" --voice "Microsoft Zira Desktop" --rate 180
   npm run generate:all --list-voices
+
+Output:
+  Everything for the topic goes into out/<short-topic>/ (e.g.
+  out/ai-test-automation/): script.json, script.ts, composition-config.json,
+  audio/, audio-manifest.json, captions.vtt, youtube-metadata.json and
+  youtube-metadata.txt. Rendered video goes into the same folder via
+  \`npm run generate:video "<topic>"\`.
 
 Prerequisites:
   - ffmpeg (install from https://ffmpeg.org/download.html)
@@ -99,6 +92,10 @@ async function main() {
     printHelp();
   }
 
+  // All files for this topic live under out/<short-topic>/ so re-running with
+  // a new topic always lands in its own folder.
+  const dirs = createTopicDir(topic);
+
   const customPrompt = args.includes('--prompt') || args.includes('-p')
     ? args[args.indexOf('--prompt') !== -1 ? args.indexOf('--prompt') + 1 : args.indexOf('-p') + 1]
     : undefined;
@@ -129,7 +126,7 @@ async function main() {
 
   const scriptOutputPath = args.includes('--script-output') || args.includes('-s')
     ? args[args.indexOf('--script-output') !== -1 ? args.indexOf('--script-output') + 1 : args.indexOf('-s') + 1]
-    : resolve('src/generated/script.json');
+    : dirs.paths.scriptJson;
 
   // Check dependencies for audio generation
   const deps = checkDependencies();
@@ -164,7 +161,7 @@ async function main() {
     console.log('='.repeat(60));
 
     // Ensure output directory exists
-    mkdirSync(resolve(scriptOutputPath).split('/').slice(0, -1).join('/') || '.', { recursive: true });
+    mkdirSync(dirname(scriptOutputPath), { recursive: true });
 
     const scriptResult = await generateScriptWithRetry({ topic, customPrompt });
 
@@ -193,7 +190,7 @@ export default script;
     writeFileSync(tsPath, tsContent);
 
     // Generate composition config JSON for Root.tsx (browser-safe static import)
-    const configPath = resolve('src/generated/composition-config.json');
+    const configPath = dirs.paths.configJson;
     const config = {
       scriptPath: "./generated/script",
       script: scriptWithMeta,
@@ -221,17 +218,24 @@ export default script;
     console.log('🎙️  STEP 2: Generating Audio');
     console.log('='.repeat(60));
 
+    const audioUrlPrefix = `/audio/${dirs.slug}`;
+    const audioOutputDir = outputDir ?? dirs.audioDir;
+
     const ttsOptions = {
-      outputDir: outputDir || resolve('public/audio'),
+      outputDir: audioOutputDir,
       scriptTitle: scriptWithMeta.title,
       voice,
       rate,
+      audioUrlPrefix,
+      manifestPath: dirs.paths.audioManifestJson,
+      manifestTsPath: dirs.paths.audioManifestTs,
+      captionsPath: dirs.paths.captionsVtt,
     };
 
     const manifest = await generateAudioForScript(scriptWithMeta.scenes, ttsOptions);
 
-    // Generate captions
-    generateCaptions(manifest);
+    // Generate captions into the topic folder
+    generateCaptions(manifest, dirs.paths.captionsVtt);
 
     // Update composition config with audio manifest
     let fullConfig: Record<string, unknown> = {};
@@ -287,12 +291,14 @@ export default script;
 
     console.log('\n' + '='.repeat(60));
 
-    // Save files
-    const outputDirMetadata = resolve('src/generated');
-    const { jsonPath, txtPath } = saveMetadata(metadata, outputDirMetadata);
+    // Save files into the topic folder
+    const { jsonPath, txtPath } = saveMetadata(metadata, dirs.dir);
     console.log(`\n✅ Metadata saved:`);
     console.log(`   📄 JSON: ${jsonPath}`);
     console.log(`   📝 Text: ${txtPath}`);
+
+    // Mirror render inputs into src/generated/ and audio into public/audio/<slug>/
+    refreshRenderInputs(dirs);
 
     // ============================================
     // SUMMARY
@@ -301,17 +307,18 @@ export default script;
     console.log('🎉 ALL STEPS COMPLETED SUCCESSFULLY!');
     console.log('='.repeat(60));
     console.log(`
-📁 Generated Files:
+📁 Generated Files (topic folder: ${dirs.dir}):
    Script:        ${scriptOutputPath}
    Script Module: ${tsPath}
    Config:        ${configPath}
-   Audio:         ${manifest.segments.map(s => s.path).join(', ')}
+   Audio:         ${manifest.segments.map(s => s.audioPath).join(', ')}
    Full Audio:    ${manifest.fullAudioPath}
-   Captions:      ${resolve('src/generated/captions.vtt')}
+   Captions:      ${dirs.paths.captionsVtt}
    Metadata JSON: ${jsonPath}
    Metadata Text: ${txtPath}
 
-🚀 Ready to render! Run: npm run build
+🚀 Render the video: npm run generate:video "${topic}"
+   Output: ${dirs.paths.videoMp4}
 `);
 
   } catch (error) {

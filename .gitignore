@@ -12,8 +12,7 @@ node_modules/.cache
 
 # Generated files (recreated by pipeline)
 output/
-public/audio/
-public/assets/
+public
 src/generated/
 out
 build

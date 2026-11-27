@@ -8,6 +8,8 @@
  *   GET    /api/topics            -> list topic folders under out/
  *   POST   /api/generate/all      -> run `npm run generate:all "<topic>"`
  *   POST   /api/generate/video    -> run `npm run generate:video "<topic>"`
+ *   POST   /api/generate/thumbnail -> run thumbnail generation (Gemini + Pollinations.ai)
+ *   GET    /api/thumbnail/:slug   -> serve saved thumbnail PNG
  *   GET    /api/video/:slug       -> stream the rendered MP4
  *   GET    /api/events            -> SSE stream of live logs
  *
@@ -16,16 +18,21 @@
  *   npm run dev         # (separate terminal) Remotion Studio on http://localhost:3000
  */
 
+import { config } from 'dotenv';
+config();
+
 import express from 'express';
 import cors from 'cors';
 import { spawn, ChildProcess } from 'child_process';
 import {
   createReadStream,
   existsSync,
+  readFileSync,
   readdirSync,
   statSync,
+  writeFileSync,
 } from 'fs';
-import { resolve } from 'path';
+import { basename, resolve } from 'path';
 
 const app = express();
 const PORT = 3003;
@@ -165,6 +172,130 @@ app.post('/api/generate/video', (req, res) => {
   }
   res.json({ ok: true, started: true, topic });
   spawnLog('generate:video', topic, ['src/cli/generateVideo.ts', topic]);
+});
+
+app.post('/api/stop', (_req, res) => {
+  if (!currentProcess) {
+    return res.status(409).json({ error: 'No generation running' });
+  }
+  currentProcess.kill();
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Thumbnail generation (Gemini text + Pollinations image, zero billing)
+// ---------------------------------------------------------------------------
+
+function slugifyForDir(topic: string): string {
+  return topic
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 25)
+    .replace(/-+$/, '') || 'untitled';
+}
+
+function findTopicDirForSlug(slug: string): string | null {
+  const direct = resolve(OUT_ROOT, slug);
+  if (existsSync(direct)) return direct;
+  try {
+    for (const name of readdirSync(OUT_ROOT)) {
+      if (name.startsWith(`${slug}-`)) {
+        const candidate = resolve(OUT_ROOT, name);
+        if (existsSync(resolve(candidate, 'script.json'))) {
+          return candidate;
+        }
+      }
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+app.post('/api/generate/thumbnail', async (req, res) => {
+  const { topic } = req.body as { topic?: string };
+  if (!topic || typeof topic !== 'string') {
+    return res.status(400).json({ error: 'topic is required' });
+  }
+  if (isRunning()) {
+    return res
+      .status(409)
+      .json({ error: `${currentKind} "${currentTopic}" is already running` });
+  }
+
+  const topicDir = findTopicDirForSlug(slugifyForDir(topic));
+  if (!topicDir) {
+    return res.status(404).json({ error: `No script.json found for topic "${topic}". Run Generate All first.` });
+  }
+
+  const actualSlug = basename(topicDir);
+  const scriptPath = resolve(topicDir, 'script.json');
+  let script: any;
+  try {
+    script = JSON.parse(readFileSync(scriptPath, 'utf-8'));
+  } catch {
+    return res.status(500).json({ error: 'Failed to read script.json' });
+  }
+
+  try {
+    broadcast(`🎨 Generating thumbnail for "${topic}"`);
+
+    // Build visual prompt + hook text from script content (no Gemini needed)
+    const scriptTitle = script.title || topic;
+    const sceneText = (script.scenes || [])
+      .map((s: any) => s.narration || s.description || '')
+      .join(' ');
+    const visualPrompt = `${scriptTitle} — ${topic}. ${sceneText}. Dramatic vertical 9:16 composition, high contrast, cinematic lighting, YouTube Shorts thumbnail style.`;
+    const hookText = scriptTitle;
+
+    // Step 2: Pollinations.ai — generate 1080x1920 image (free, no auth)
+    const encodedPrompt = encodeURIComponent(visualPrompt);
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1080&height=1920&model=flux&nologo=true`;
+
+    const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(60000) });
+    if (!imageResponse.ok) {
+      throw new Error(`Image generation failed: HTTP ${imageResponse.status}`);
+    }
+
+    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+    const mimeType = imageResponse.headers.get('content-type') || 'image/png';
+
+    // Save thumbnail to topic folder
+    const thumbnailPath = resolve(topicDir, 'thumbnail.png');
+    writeFileSync(thumbnailPath, imageBuffer);
+
+    const base64 = imageBuffer.toString('base64');
+
+    broadcast(`✅ Thumbnail generated for "${topic}"`);
+
+    res.json({
+      base64,
+      mimeType,
+      hookText,
+      visualPrompt,
+      thumbnailUrl: `/api/thumbnail/${actualSlug}`,
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Unknown error';
+    broadcast(`❌ Thumbnail failed for "${topic}": ${msg}`);
+    res.status(500).json({ error: msg });
+  }
+});
+
+app.get('/api/thumbnail/:slug', (req, res) => {
+  const { slug } = req.params;
+  const topicDir = findTopicDirForSlug(slug);
+  if (!topicDir) {
+    return res.status(404).json({ error: 'topic not found' });
+  }
+  const file = resolve(topicDir, 'thumbnail.png');
+  if (!existsSync(file)) {
+    return res.status(404).json({ error: 'thumbnail not found' });
+  }
+  res.setHeader('Content-Type', 'image/png');
+  createReadStream(file).pipe(res);
 });
 
 app.get('/api/status', (_req, res) => {

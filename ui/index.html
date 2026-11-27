@@ -93,6 +93,8 @@
   .btn-primary:not(:disabled):hover { filter: brightness(1.1); }
   .btn-secondary { background: #242430; color: var(--text); border: 1px solid var(--border); }
   .btn-secondary:not(:disabled):hover { background: #2e2e3c; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:not(:disabled):hover { filter: brightness(1.1); }
   .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 
   .status {
@@ -163,8 +165,14 @@
     <div class="btn-group">
       <button class="btn btn-primary" id="btnAll" onclick="run('all')">Generate All (Script + Audio + Metadata)</button>
       <button class="btn btn-secondary" id="btnVideo" onclick="run('video')">Generate Video (MP4)</button>
+      <button class="btn btn-secondary" id="btnThumbnail" onclick="run('thumbnail')">Generate Thumbnail</button>
+      <button class="btn btn-danger" id="btnStop" onclick="stopGeneration()" disabled>Stop</button>
     </div>
     <p class="hint">Run <b>Generate All</b> first, then <b>Generate Video</b>. Each topic gets its own folder under <code>out/<short-topic>/</code>.</p>
+    <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted); cursor:pointer;">
+      <input type="checkbox" id="overlayHook" style="accent-color:var(--accent);">
+      <span>Overlay Hook Text on Thumbnail</span>
+    </label>
   </div>
 
   <div class="card">
@@ -187,6 +195,18 @@
       <button class="btn btn-primary btn-sm" onclick="downloadVideo()">Download MP4</button>
     </div>
   </div>
+
+  <div id="thumbnailCard" class="card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14px;">Thumbnail</strong>
+      <button class="btn btn-primary btn-sm" onclick="downloadThumbnail()">Download PNG</button>
+    </div>
+    <div style="aspect-ratio:9/16; width:100%; max-width:300px; margin:0 auto; background:#000; border-radius:8px; overflow:hidden; position:relative;">
+      <img id="thumbnailImg" src="" style="width:100%; height:100%; object-fit:cover;" alt="Thumbnail">
+      <div id="thumbnailHookOverlay" style="position:absolute; bottom:8%; left:10%; right:10%; color:#fff; font-size:32px; font-weight:900; text-shadow:0 2px 8px rgba(0,0,0,1); text-align:center; display:none;"></div>
+    </div>
+    <div id="thumbnailHookLabel" style="margin-top:8px; font-size:12px; color:var(--muted); text-align:center;"></div>
+  </div>
 </div>
 
 <script>
@@ -199,8 +219,16 @@
   const topicsEl = document.getElementById('topics');
   const videoCard = document.getElementById('videoCard');
   const videoEl = document.getElementById('video');
+  const btnThumbnail = document.getElementById('btnThumbnail');
+  const btnStop = document.getElementById('btnStop');
+  const overlayHook = document.getElementById('overlayHook');
+  const thumbnailCard = document.getElementById('thumbnailCard');
+  const thumbnailImg = document.getElementById('thumbnailImg');
+  const thumbnailHookOverlay = document.getElementById('thumbnailHookOverlay');
+  const thumbnailHookLabel = document.getElementById('thumbnailHookLabel');
 
   let eventSource = null;
+let lastGeneratedTopic = '';
 
   function log(msg, kind = '') {
     const line = document.createElement('div');
@@ -218,6 +246,8 @@
       : 'Idle';
     btnAll.disabled = running;
     btnVideo.disabled = running;
+    btnThumbnail.disabled = running;
+    btnStop.disabled = !running;
   }
 
   async function api(path, opts = {}) {
@@ -233,15 +263,42 @@
   }
 
   async function run(kind) {
-    const topic = topicInput.value.trim();
-    if (!topic) { log('⚠️ Please enter a topic.', 'err'); return; }
+    let topic = topicInput.value.trim();
+    if (!topic) {
+      if (kind === 'thumbnail' && lastGeneratedTopic) {
+        topic = lastGeneratedTopic;
+        topicInput.value = topic;
+        log(`ℹ️ Using last generated topic: "${topic}"`, 'run');
+      } else {
+        log('⚠️ Please enter a topic.', 'err');
+        return;
+      }
+    }
     try {
-      await api('/api/generate/' + kind, { method: 'POST', body: JSON.stringify({ topic }) });
+      const res = await api('/api/generate/' + kind, { method: 'POST', body: JSON.stringify({ topic }) });
+      if (kind === 'thumbnail' && res.base64) {
+        showThumbnail(res.hookText, res.base64, res.mimeType);
+      }
+      lastGeneratedTopic = topic;
       log(`▶ Started ${kind} "${topic}"`, 'run');
     } catch (e) {
       log('❌ ' + e.message, 'err');
     }
     refreshTopics();
+  }
+
+  function runTopicThumbnail(slug, name) {
+    topicInput.value = name;
+    run('thumbnail');
+  }
+
+  async function stopGeneration() {
+    try {
+      await api('/api/stop', { method: 'POST' });
+      log('⏹ Stop requested', 'run');
+    } catch (e) {
+      log('❌ Failed to stop: ' + e.message, 'err');
+    }
   }
 
   async function refreshTopics() {
@@ -265,6 +322,7 @@
             ` : `
               <button class="btn btn-secondary btn-sm" disabled>Video pending</button>
             `}
+            <button class="btn btn-secondary btn-sm" onclick="runTopicThumbnail('${escapeAttr(t.slug)}', '${escapeAttr(t.name)}')">Thumbnail</button>
           </div>
         `;
         topicsEl.appendChild(el);
@@ -298,6 +356,51 @@
     const a = document.createElement('a');
     a.href = '/api/video/' + encodeURIComponent(slug);
     a.download = slug + '.mp4';
+    a.click();
+  }
+
+  function showThumbnail(hookText, base64, mimeType) {
+    const imgSrc = 'data:' + mimeType + ';base64,' + base64;
+    if (overlayHook.checked && hookText) {
+      const img = new Image();
+      img.src = imgSrc;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, 1080, 1920);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 64px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 12;
+        ctx.fillText(hookText.toUpperCase(), 540, 1820);
+        thumbnailImg.src = canvas.toDataURL();
+        thumbnailHookOverlay.style.display = 'none';
+        thumbnailHookLabel.textContent = 'Hook: "' + hookText + '";';
+      };
+      img.onerror = () => {
+        thumbnailImg.src = imgSrc;
+        thumbnailHookOverlay.textContent = hookText.toUpperCase();
+        thumbnailHookOverlay.style.display = 'block';
+        thumbnailHookLabel.textContent = 'Hook: "' + hookText + '"';
+      };
+    } else {
+      thumbnailImg.src = imgSrc;
+      thumbnailHookOverlay.style.display = 'none';
+      thumbnailHookLabel.textContent = '';
+    }
+    thumbnailCard.style.display = 'block';
+    thumbnailCard.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function downloadThumbnail() {
+    const src = thumbnailImg.src;
+    const a = document.createElement('a');
+    a.href = src;
+    a.download = topicInput.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-thumbnail.png';
     a.click();
   }
 

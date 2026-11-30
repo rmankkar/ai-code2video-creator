@@ -133,6 +133,16 @@
   .topic-actions { display: flex; gap: 8px; }
   .btn-sm { padding: 6px 12px; font-size: 12.5px; }
 
+  .trending-topics { display: grid; gap: 8px; }
+  .trend-topic {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #16161e; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px;
+  }
+  .trend-topic.selected { border-color: var(--accent); background: #1e1e2e; }
+  .trend-name { font-weight: 600; font-size: 14px; color: var(--text); }
+  .trend-source { font-size: 11px; color: var(--muted); margin-left: 6px; }
+
   .video-card {
     border-top: 1px solid var(--border);
     padding-top: 16px; margin-top: 16px;
@@ -152,6 +162,16 @@
       <p class="subtitle">Turn a topic into a vertical short video — script, audio, captions, metadata, and MP4.</p>
     </div>
   </header>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14px;">Trending Tech Topics</strong>
+      <button class="btn btn-secondary btn-sm" id="btnFetchTrends" onclick="fetchTrends()">Fetch Trends</button>
+    </div>
+    <div id="trendLoading" style="font-size:12px;color:var(--muted);margin-bottom:8px;display:none;">Fetching latest trends…</div>
+    <div class="trending-topics" id="trendingTopics"></div>
+    <p class="hint" style="margin-top:8px;">Pick a trend, then click <b>Generate All</b> to start the full pipeline.</p>
+  </div>
 
   <div class="card">
     <div class="status">
@@ -221,11 +241,14 @@
   const videoEl = document.getElementById('video');
   const btnThumbnail = document.getElementById('btnThumbnail');
   const btnStop = document.getElementById('btnStop');
+  const btnFetchTrends = document.getElementById('btnFetchTrends');
   const overlayHook = document.getElementById('overlayHook');
   const thumbnailCard = document.getElementById('thumbnailCard');
   const thumbnailImg = document.getElementById('thumbnailImg');
   const thumbnailHookOverlay = document.getElementById('thumbnailHookOverlay');
   const thumbnailHookLabel = document.getElementById('thumbnailHookLabel');
+  const trendLoading = document.getElementById('trendLoading');
+  const trendingTopicsEl = document.getElementById('trendingTopics');
 
   let eventSource = null;
 let lastGeneratedTopic = '';
@@ -248,6 +271,7 @@ let lastGeneratedTopic = '';
     btnVideo.disabled = running;
     btnThumbnail.disabled = running;
     btnStop.disabled = !running;
+    btnFetchTrends.disabled = running;
   }
 
   async function api(path, opts = {}) {
@@ -290,6 +314,63 @@ let lastGeneratedTopic = '';
   function runTopicThumbnail(slug, name) {
     topicInput.value = name;
     run('thumbnail');
+  }
+
+  let selectedTrend = null;
+
+  async function fetchTrends() {
+    trendLoading.style.display = 'block';
+    trendingTopicsEl.innerHTML = '';
+    try {
+      const { topics } = await api('/api/trending-topics');
+      trendingTopicsEl.innerHTML = '';
+      for (const t of topics) {
+        const el = document.createElement('div');
+        el.className = 'trend-topic';
+        el.innerHTML = `
+          <div>
+            <div class="trend-name">${escapeHtml(t.title)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Source: ${t.source}</div>
+          </div>
+          <button class="btn btn-sm btn-secondary">Use</button>
+        `;
+        const btn = el.querySelector('button');
+        btn.addEventListener('click', () => selectTrend(t.title));
+        trendingTopicsEl.appendChild(el);
+      }
+    } catch (e) {
+      log('❌ Failed to fetch trends: ' + e.message, 'err');
+    } finally {
+      trendLoading.style.display = 'none';
+    }
+  }
+
+  function selectTrend(title) {
+    topicInput.value = title;
+    selectedTrend = title;
+    document.querySelectorAll('.trend-topic').forEach(el => {
+      el.classList.remove('selected');
+      const btn = el.querySelector('button');
+      if (btn) {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+        btn.textContent = 'Use';
+      }
+    });
+    const cards = document.querySelectorAll('.trend-topic');
+    for (const el of cards) {
+      const nameEl = el.querySelector('.trend-name');
+      if (nameEl && nameEl.textContent.trim() === title) {
+        el.classList.add('selected');
+        const btn = el.querySelector('button');
+        if (btn) {
+          btn.classList.remove('btn-secondary');
+          btn.classList.add('btn-primary');
+          btn.textContent = 'Selected';
+        }
+      }
+    }
+    log(`ℹ️ Selected trend: "${title}"`, 'run');
   }
 
   async function stopGeneration() {
@@ -436,6 +517,7 @@ let lastGeneratedTopic = '';
   connectSSE();
   refreshTopics();
   refreshStatus();
+  fetchTrends();
 </script>
 </body>
 </html>

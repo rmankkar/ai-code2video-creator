@@ -146,6 +146,41 @@ app.get('/api/topics', (_req, res) => {
   res.json(topics);
 });
 
+app.get('/api/trending-topics', async (_req, res) => {
+  try {
+    const response = await fetch(
+      'https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=15',
+      { signal: AbortSignal.timeout(10000) },
+    );
+    if (!response.ok) {
+      throw new Error(`HN API HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    const topics = (data.hits || []).map((hit: any, i: number) => ({
+      id: `hn-${hit.objectID || i}`,
+      title: hit.title || '',
+      source: 'hn',
+    }));
+    res.json({ topics });
+  } catch {
+    const fallback = [
+      'AI agents in 2026',
+      'LLM coding tools',
+      'macOS automation',
+      'Remotion video generation',
+      'NVIDIA NIM LLMs',
+      'ffmpeg workflows',
+      'YouTube Shorts strategy',
+      'vertical video trends',
+      'AI video editing',
+      'developer productivity tools',
+    ];
+    res.json({
+      topics: fallback.map((t, i) => ({ id: `curated-${i}`, title: t, source: 'curated' })),
+    });
+  }
+});
+
 app.post('/api/generate/all', (req, res) => {
   const { topic } = req.body as { topic?: string };
   if (!topic || typeof topic !== 'string') {

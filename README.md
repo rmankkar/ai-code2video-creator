@@ -75,6 +75,25 @@ flowchart LR
 
 ---
 
+## 🔥 Trending Tech Topics
+
+Don't have a topic in mind? The UI includes a **Trending Tech Topics** card that fetches real-time trending topics from Hacker News (via the public Algolia API — no API key required).
+
+### How it works
+
+1. Open `http://localhost:3003` (start with `npm run server`)
+2. Click **Fetch Trends** in the Trending Tech Topics card
+3. Select a topic card → it populates the topic input automatically
+4. Click **Generate All** → runs the full pipeline (script → audio → metadata)
+5. Click **Generate Video** → renders the MP4
+6. Click **Play** → watch your video
+
+### Fallback
+
+If the Hacker News API is unreachable or rate-limited, the UI falls back to a curated list of evergreen tech topics (e.g., "AI agents in 2026", "LLM coding tools", "Remotion video generation") so the section never shows empty.
+
+---
+
 ## 📋 Prerequisites
 
 | Tool | Version | Install |
@@ -151,6 +170,7 @@ GOOGLE_DRIVE_PARENT_FOLDER_ID=your_parent_folder_id_here
 | Command | Description |
 |---------|-------------|
 | `npm run dev` | 🎞 Open Remotion Studio (live preview) |
+| `npm run server` | 🖥 Start UI web server (port 3003) |
 | `npm run generate:script "topic"` | 🤖 Generate script via NVIDIA NIM |
 | `npm run generate:audio` | 🎙 Generate narration + captions |
 | `npm run generate:metadata` | 📊 Generate YouTube Shorts metadata |
@@ -160,6 +180,39 @@ GOOGLE_DRIVE_PARENT_FOLDER_ID=your_parent_folder_id_here
 | `npm run lint` | 🔍 ESLint + TypeScript check |
 | `npm run upload:drive [topic] [options]` | ☁️ Upload to Google Drive |
 | `npm run upload:drive:test` | ☁️ Test Google Drive connection |
+
+---
+
+## 🖥 Running the UI & Remotion Studio
+
+The app runs two separate processes in parallel:
+
+| Terminal | Command | Port | Purpose |
+|----------|---------|------|---------|
+| 1 | `npm run server` | **3003** | **UI web server** — topic input, trending topics, generate-all, video playback |
+| 2 | `npm run dev` | **3000** | **Remotion Studio** — live preview/edit of the video composition |
+
+### Step-by-step
+
+```bash
+# Terminal 1 — Start the UI server
+npm run server
+# → http://localhost:3003
+
+# Terminal 2 — Start Remotion Studio
+npm run dev
+# → http://localhost:3000
+```
+
+**UI (`http://localhost:3003`)** — Full end-to-end flow:
+1. Type a topic (or pick one from **Trending Tech Topics**)
+2. Click **Generate All** → script + audio + metadata
+3. Click **Generate Video** → renders MP4 via Remotion
+4. Click **Play** → streams the rendered MP4
+
+**Remotion Studio (`http://localhost:3000`)** — Live preview of the `PixelPulseShort` composition. Use this to tweak visuals, see frame-accurate rendering, and iterate on the video component (`src/Short.tsx`).
+
+---
 
 ### Quick Start (One-liner)
 
@@ -333,7 +386,10 @@ video/
 │   ├── Composition.tsx            # Bundle-time metadata (calculateMetadata)
 │   ├── Root.tsx                   # Remotion entry point (registers Composition)
 │   ├── Short.tsx                  # Main video component
+│   ├── server.ts                  # Express UI + API server (port 3003)
 │   └── index.ts                   # registerRoot(RemotionRoot)
+├── ui/
+│   └── index.html                 # Vanilla JS web UI
 ├── output/                        # 📦 Rendered MP4s (gitignored)
 ├── remotion.config.ts             # Rspack config
 ├── tsconfig.json

@@ -18,10 +18,38 @@ interface GeneratedConfig {
   audioManifest?: AudioManifest;
 }
 
-// Import generated config as JSON (browser-safe static import)
-import generatedConfig from "./generated/composition-config.json";
+// Default configuration used when no generated config exists.
+// This lets Remotion Studio launch immediately without running `generate:all`.
+// The file is created by `npm run generate:all` and mirrored to src/generated/
+// by refreshRenderInputs() in src/lib/output.ts.
+const defaultConfig: GeneratedConfig = {
+  scriptPath: "./generated/script",
+  script: sampleScript,
+  video: {
+    durationInFrames: sampleScript.durationFrames,
+    fps: sampleScript.fps,
+    width: sampleScript.width,
+    height: sampleScript.height,
+  },
+  audioManifest: undefined,
+};
 
-const config = generatedConfig as GeneratedConfig;
+// Attempt to load the generated config at module load time.
+// require() is used instead of a static import so the bundler doesn't
+// statically resolve 'fs' (a Node.js builtin unavailable in browser bundles).
+let config: GeneratedConfig = defaultConfig;
+try {
+  if (typeof require === "function") {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const fs = require("fs");
+    const configPath = "src/generated/composition-config.json";
+    if (fs.existsSync(configPath)) {
+      config = JSON.parse(fs.readFileSync(configPath, "utf-8")) as GeneratedConfig;
+    }
+  }
+} catch {
+  // File missing, unreadable, malformed JSON, or fs unavailable — use defaultConfig.
+}
 
 interface CompositionProps {
   script?: VideoScript;

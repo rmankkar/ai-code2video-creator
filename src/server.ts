@@ -23,6 +23,16 @@ config();
 
 import express from 'express';
 import cors from 'cors';
+import {
+  generateYouTubeAuthUrl,
+  exchangeCodeForTokens,
+  disconnectYouTube,
+  getYouTubeConnectionStatus,
+  isYouTubeConnected,
+  uploadVideo,
+  getUploadHistory,
+  getUploadProgress,
+} from './services/youtube.js';
 import { spawn, ChildProcess } from 'child_process';
 import {
   createReadStream,
@@ -178,6 +188,183 @@ app.get('/api/trending-topics', async (_req, res) => {
     res.json({
       topics: fallback.map((t, i) => ({ id: `curated-${i}`, title: t, source: 'curated' })),
     });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// YouTube OAuth2 authentication
+// ---------------------------------------------------------------------------
+
+app.get('/api/youtube/status', async (_req, res) => {
+  try {
+    const status = await getYouTubeConnectionStatus();
+    res.json(status);
+  } catch (error) {
+    res.status(500).json({ connected: false, error: 'Failed to check YouTube status' });
+  }
+});
+
+app.get('/api/youtube/auth', (_req, res) => {
+  const clientId = process.env.GOOGLE_YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_YOUTUBE_CLIENT_SECRET;
+  const redirectUri = process.env.GOOGLE_YOUTUBE_REDIRECT_URI || 'http://localhost:3003/api/youtube/callback';
+
+  if (!clientId || !clientSecret) {
+    return res.status(500).json({ error: 'YouTube OAuth credentials not configured. Set GOOGLE_YOUTUBE_CLIENT_ID and GOOGLE_YOUTUBE_CLIENT_SECRET in .env' });
+  }
+
+  const authUrl = generateYouTubeAuthUrl({ clientId, clientSecret, redirectUri });
+  res.json({ authUrl });
+});
+
+app.get('/api/youtube/callback', async (req, res) => {
+  const { code, error } = req.query as { code?: string; error?: string };
+
+  if (error) {
+    return res.status(400).json({ error: `YouTube OAuth error: ${error}` });
+  }
+
+  if (!code) {
+    return res.status(400).json({ error: 'No authorization code provided' });
+  }
+
+  const clientId = process.env.GOOGLE_YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_YOUTUBE_CLIENT_SECRET;
+  const redirectUri = process.env.GOOGLE_YOUTUBE_REDIRECT_URI || 'http://localhost:3003/api/youtube/callback';
+
+  if (!clientId || !clientSecret) {
+    return res.status(500).json({ error: 'YouTube OAuth credentials not configured' });
+  }
+
+  try {
+    await exchangeCodeForTokens(code, { clientId, clientSecret, redirectUri });
+    // Redirect back to UI with success indicator
+    res.redirect('http://localhost:3003/?youtube=connected');
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to exchange authorization code for tokens' });
+  }
+});
+
+app.post('/api/youtube/disconnect', (_req, res) => {
+  try {
+    disconnectYouTube();
+    res.json({ ok: true, connected: false });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to disconnect YouTube' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// YouTube video listing and upload
+// ---------------------------------------------------------------------------
+
+app.get('/api/youtube/videos', (_req, res) => {
+  try {
+    if (!existsSync(OUT_ROOT)) {
+      return res.json([]);
+    }
+    const videos = readdirSync(OUT_ROOT)
+      .map((name) => {
+        const dir = resolve(OUT_ROOT, name);
+        let isDir = false;
+        try {
+          isDir = statSync(dir).isDirectory();
+        } catch {
+          return null;
+        }
+        if (!isDir) return null;
+        const mp4 = resolve(dir, `${name}.mp4`);
+        if (!existsSync(mp4)) return null;
+        const stats = statSync(mp4);
+        return {
+          name,
+          slug: name,
+          filePath: mp4,
+          fileSize: stats.size,
+          mp4Url: `/api/video/${name}`,
+        };
+      })
+      .filter((v): v is NonNullable<typeof v> => v !== null)
+      .sort((a, b) => b.name.localeCompare(a.name));
+    res.json(videos);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to list videos' });
+  }
+});
+
+app.post('/api/youtube/upload', async (req, res) => {
+  try {
+    if (!isYouTubeConnected()) {
+      return res.status(401).json({ error: 'YouTube not connected. Connect your account first.' });
+    }
+
+    const {
+      videoPath,
+      title,
+      description,
+      tags,
+      categoryId,
+      privacyStatus = 'private',
+      publishAt,
+      madeForKids = false,
+    } = req.body as {
+      videoPath?: string;
+      title?: string;
+      description?: string;
+      tags?: string;
+      categoryId?: string;
+      privacyStatus?: 'public' | 'private' | 'unlisted';
+      publishAt?: string;
+      madeForKids?: boolean;
+    };
+
+    if (!videoPath || typeof videoPath !== 'string') {
+      return res.status(400).json({ error: 'videoPath is required' });
+    }
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title is required' });
+    }
+
+    // Validate videoPath is within the out/ directory (security: no arbitrary paths)
+    const absPath = resolve(videoPath);
+    const outPrefix = OUT_ROOT.endsWith('/') ? OUT_ROOT : `${OUT_ROOT}/`;
+    if (!absPath.startsWith(outPrefix) && absPath !== OUT_ROOT) {
+      return res.status(400).json({ error: 'Video path must be within the out/ directory' });
+    }
+
+    const result = await uploadVideo({
+      videoPath: absPath,
+      title,
+      description: description || '',
+      tags: tags || '',
+      categoryId,
+      privacyStatus,
+      publishAt,
+      madeForKids,
+    });
+
+    res.json({ ok: true, ...result });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Upload failed';
+    res.status(500).json({ error: msg });
+  }
+});
+
+app.get('/api/youtube/upload/:id', (_req, res) => {
+  const { id } = _req.params;
+  const progress = getUploadProgress(id);
+  if (!progress) {
+    return res.status(404).json({ error: 'Upload not found or already completed' });
+  }
+  res.json(progress);
+});
+
+app.get('/api/youtube/history', (_req, res) => {
+  try {
+    const history = getUploadHistory();
+    res.json({ history });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to load upload history' });
   }
 });
 

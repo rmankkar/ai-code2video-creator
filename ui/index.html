@@ -174,6 +174,80 @@
   </div>
 
   <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14px;">YouTube Publishing</strong>
+      <button class="btn btn-primary btn-sm" id="btnYouTubeConnect" onclick="connectYouTube()" style="display:none;">Connect YouTube</button>
+      <button class="btn btn-danger btn-sm" id="btnYouTubeDisconnect" onclick="disconnectYouTube()" style="display:none;">Disconnect</button>
+    </div>
+    <div id="youtubeStatus" style="font-size:12px;color:var(--muted);margin-bottom:8px;">Checking connection…</div>
+    <p class="hint" style="margin-top:8px;">Connect your YouTube account to upload videos directly from the UI.</p>
+  </div>
+
+  <div class="card" id="youtubeUploadCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <strong style="font-size:14px;">Upload to YouTube</strong>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Select Video</label>
+      <select id="youtubeVideoSelect" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+        <option value="">No videos available. Generate a video first.</option>
+      </select>
+    </div>
+
+    <div class="input-row" style="margin-bottom:14px;">
+      <input type="text" id="youtubeTitle" placeholder="Video title" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+    </div>
+    <div class="input-row" style="margin-bottom:14px;">
+      <textarea id="youtubeDescription" placeholder="Video description" rows="3" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;"></textarea>
+    </div>
+    <div class="input-row" style="margin-bottom:14px;">
+      <input type="text" id="youtubeTags" placeholder="Tags (comma-separated)" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Publishing Option</label>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:13px; cursor:pointer;">
+        <input type="radio" name="youtubePublishOption" value="now" checked style="accent-color:var(--accent);">
+        <span>Publish Now (Private)</span>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:13px; cursor:pointer;">
+        <input type="radio" name="youtubePublishOption" value="schedule" style="accent-color:var(--accent);">
+        <span>Schedule Publishing</span>
+      </label>
+    </div>
+
+    <div id="youtubeScheduleContainer" style="margin-bottom:14px; display:none;">
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Schedule Time (Asia/Kolkata IST)</label>
+      <input type="datetime-local" id="youtubeScheduleTime" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+    </div>
+
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; font-size:13px; color:var(--text); cursor:pointer;">
+      <input type="checkbox" id="youtubeMadeForKids" style="accent-color:var(--accent);">
+      <span>Made for Kids</span>
+    </label>
+
+    <button class="btn btn-primary" id="youtubeUploadBtn" onclick="startYouTubeUpload()" disabled>Upload to YouTube</button>
+    <button class="btn btn-secondary" id="youtubeScheduleBtn" onclick="startYouTubeUpload()" disabled style="margin-left:8px;">Schedule Publishing</button>
+
+    <div id="youtubeUploadProgress" style="margin-top:14px; display:none;">
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;">
+        <span id="youtubeUploadFileName"></span>
+        <span id="youtubeUploadPercent">0%</span>
+      </div>
+      <div style="background:#242430; border-radius:6px; height:8px; overflow:hidden;">
+        <div id="youtubeUploadProgressBar" style="background:var(--accent); height:100%; width:0%;"></div>
+      </div>
+      <div id="youtubeUploadStatus" style="font-size:12px; color:var(--muted); margin-top:6px;"></div>
+    </div>
+
+    <div id="youtubeUploadHistory" style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
+      <strong style="font-size:14px; display:block; margin-bottom:10px;">Upload History</strong>
+      <div id="youtubeHistoryList"></div>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="status">
       <span class="dot" id="statusDot"></span>
       <span id="statusText">Idle</span>
@@ -249,6 +323,31 @@
   const thumbnailHookLabel = document.getElementById('thumbnailHookLabel');
   const trendLoading = document.getElementById('trendLoading');
   const trendingTopicsEl = document.getElementById('trendingTopics');
+  const youtubeStatusEl = document.getElementById('youtubeStatus');
+  const btnYouTubeConnect = document.getElementById('btnYouTubeConnect');
+  const btnYouTubeDisconnect = document.getElementById('btnYouTubeDisconnect');
+  const youtubeVideoSelect = document.getElementById('youtubeVideoSelect');
+  const youtubeTitle = document.getElementById('youtubeTitle');
+  const youtubeDescription = document.getElementById('youtubeDescription');
+  const youtubeTags = document.getElementById('youtubeTags');
+  const youtubeScheduleContainer = document.getElementById('youtubeScheduleContainer');
+  const youtubeScheduleTime = document.getElementById('youtubeScheduleTime');
+  const youtubeMadeForKids = document.getElementById('youtubeMadeForKids');
+  const youtubeUploadBtn = document.getElementById('youtubeUploadBtn');
+  const youtubeScheduleBtn = document.getElementById('youtubeScheduleBtn');
+  const youtubeUploadProgress = document.getElementById('youtubeUploadProgress');
+  const youtubeUploadFileName = document.getElementById('youtubeUploadFileName');
+  const youtubeUploadPercent = document.getElementById('youtubeUploadPercent');
+  const youtubeUploadProgressBar = document.getElementById('youtubeUploadProgressBar');
+  const youtubeUploadStatus = document.getElementById('youtubeUploadStatus');
+  const youtubeHistoryList = document.getElementById('youtubeHistoryList');
+
+  // Wire up YouTube upload event listeners
+  youtubeVideoSelect.onchange = onYouTubeVideoSelect;
+  document.querySelectorAll('input[name="youtubePublishOption"]').forEach((el) => {
+    el.onchange = toggleYouTubeSchedule;
+  });
+  toggleYouTubeSchedule();
 
   let eventSource = null;
 let lastGeneratedTopic = '';
@@ -513,11 +612,209 @@ let lastGeneratedTopic = '';
     refreshTopics();
   }, 4000);
 
+  // YouTube connection functions
+  async function checkYouTubeStatus() {
+    try {
+      const status = await api('/api/youtube/status');
+      if (status.connected) {
+        youtubeStatusEl.textContent = `Connected to YouTube${status.channelTitle ? ` as "${status.channelTitle}"` : ''}`;
+        youtubeStatusEl.style.color = 'var(--ok)';
+        btnYouTubeConnect.style.display = 'none';
+        btnYouTubeDisconnect.style.display = 'inline-block';
+        document.getElementById('youtubeUploadCard').style.display = 'block';
+        loadYouTubeVideos();
+        loadYouTubeUploadHistory();
+      } else {
+        youtubeStatusEl.textContent = 'Not connected to YouTube';
+        youtubeStatusEl.style.color = 'var(--muted)';
+        btnYouTubeConnect.style.display = 'inline-block';
+        btnYouTubeDisconnect.style.display = 'none';
+        document.getElementById('youtubeUploadCard').style.display = 'none';
+      }
+    } catch (e) {
+      youtubeStatusEl.textContent = 'Failed to check YouTube connection';
+      youtubeStatusEl.style.color = 'var(--danger)';
+    }
+  }
+
+  async function connectYouTube() {
+    try {
+      const { authUrl } = await api('/api/youtube/auth');
+      window.location.href = authUrl;
+    } catch (e) {
+      log('❌ Failed to start YouTube connection: ' + e.message, 'err');
+    }
+  }
+
+  async function disconnectYouTube() {
+    try {
+      await api('/api/youtube/disconnect', { method: 'POST' });
+      log('ℹ️ YouTube disconnected', 'run');
+      checkYouTubeStatus();
+    } catch (e) {
+      log('❌ Failed to disconnect YouTube: ' + e.message, 'err');
+    }
+  }
+
+  // ============================================================================
+  // YouTube Upload Functions
+  // ============================================================================
+
+  let youtubeVideos = [];
+  let currentUploadId = null;
+  let uploadProgressInterval = null;
+
+  async function loadYouTubeVideos() {
+    try {
+      const videos = await api('/api/youtube/videos');
+      youtubeVideos = videos;
+      youtubeVideoSelect.innerHTML = '';
+      if (videos.length === 0) {
+        youtubeVideoSelect.innerHTML = '<option value="">No videos available. Generate a video first.</option>';
+        youtubeUploadBtn.disabled = true;
+        youtubeScheduleBtn.disabled = true;
+      } else {
+        for (const v of videos) {
+          const option = document.createElement('option');
+          option.value = v.filePath;
+          option.textContent = `${v.name} (${(v.fileSize / 1024 / 1024).toFixed(1)} MB)`;
+          youtubeVideoSelect.appendChild(option);
+        }
+        youtubeUploadBtn.disabled = false;
+        youtubeScheduleBtn.disabled = false;
+      }
+    } catch (e) {
+      // Ignore - YouTube may not be connected
+    }
+  }
+
+  function onYouTubeVideoSelect() {
+    const hasVideo = !!youtubeVideoSelect.value;
+    youtubeUploadBtn.disabled = !hasVideo;
+    youtubeScheduleBtn.disabled = !hasVideo;
+    if (hasVideo) {
+      const video = youtubeVideos.find((v) => v.filePath === youtubeVideoSelect.value);
+      if (video) {
+        youtubeUploadFileName.textContent = video.name;
+      }
+    }
+  }
+
+  function toggleYouTubeSchedule() {
+    const selected = document.querySelector('input[name="youtubePublishOption"]:checked');
+    if (youtubeScheduleContainer) {
+      youtubeScheduleContainer.style.display = selected && selected.value === 'schedule' ? 'block' : 'none';
+    }
+  }
+
+  async function startYouTubeUpload() {
+    const videoPath = youtubeVideoSelect.value;
+    if (!videoPath) return;
+
+    const title = youtubeTitle.value.trim();
+    const description = youtubeDescription.value.trim();
+    const tags = youtubeTags.value.trim();
+    const publishOption = document.querySelector('input[name="youtubePublishOption"]:checked').value;
+    const madeForKids = youtubeMadeForKids.checked;
+
+    let publishAt = null;
+    if (publishOption === 'schedule') {
+      const scheduleTime = youtubeScheduleTime.value;
+      if (!scheduleTime) {
+        log('⚠️ Please select a schedule time.', 'err');
+        return;
+      }
+      publishAt = new Date(scheduleTime).toISOString();
+    }
+
+    youtubeUploadBtn.disabled = true;
+    youtubeScheduleBtn.disabled = true;
+
+    youtubeUploadProgress.style.display = 'block';
+    youtubeUploadFileName.textContent = videoPath.split('/').pop();
+    youtubeUploadProgressBar.style.width = '0%';
+    youtubeUploadPercent.textContent = '0%';
+    youtubeUploadStatus.textContent = 'Starting upload…';
+
+    try {
+      const res = await api('/api/youtube/upload', {
+        method: 'POST',
+        body: JSON.stringify({
+          videoPath,
+          title,
+          description,
+          tags,
+          categoryId: '22',
+          privacyStatus: 'private',
+          publishAt,
+          madeForKids,
+        }),
+      });
+
+      currentUploadId = res.uploadId;
+      youtubeUploadStatus.textContent = 'Uploading…';
+
+      if (uploadProgressInterval) clearInterval(uploadProgressInterval);
+      uploadProgressInterval = setInterval(async () => {
+        try {
+          const progress = await api(`/api/youtube/upload/${currentUploadId}`);
+          youtubeUploadProgressBar.style.width = `${progress.percent}%`;
+          youtubeUploadPercent.textContent = `${progress.percent}%`;
+          if (progress.percent >= 100) {
+            clearInterval(uploadProgressInterval);
+            uploadProgressInterval = null;
+            youtubeUploadStatus.textContent = res.status === 'scheduled' ? 'Scheduled for publishing!' : 'Upload complete!';
+            youtubeUploadStatus.style.color = 'var(--ok)';
+            youtubeUploadBtn.disabled = false;
+            youtubeScheduleBtn.disabled = false;
+            loadYouTubeUploadHistory();
+          }
+        } catch {
+          // Ignore polling errors
+        }
+      }, 1000);
+    } catch (e) {
+      youtubeUploadBtn.disabled = false;
+      youtubeScheduleBtn.disabled = false;
+      youtubeUploadStatus.textContent = 'Upload failed: ' + e.message;
+      youtubeUploadStatus.style.color = 'var(--danger)';
+      log('❌ YouTube upload failed: ' + e.message, 'err');
+    }
+  }
+
+  async function loadYouTubeUploadHistory() {
+    try {
+      const { history } = await api('/api/youtube/history');
+      youtubeHistoryList.innerHTML = '';
+      if (history.length === 0) {
+        youtubeHistoryList.innerHTML = '<div class="empty">No uploads yet.</div>';
+      } else {
+        for (const h of history) {
+          const item = document.createElement('div');
+          item.style.cssText = 'display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:12px;';
+          const scheduled = h.scheduledAt ? ` • Scheduled: ${new Date(h.scheduledAt).toLocaleString()}` : '';
+          const videoLink = h.videoId ? `<a href="https://www.youtube.com/watch?v=${h.videoId}" target="_blank" style="color:var(--accent);">View on YouTube</a>` : '';
+          item.innerHTML = `
+            <div>
+              <div style="font-weight:600;">${escapeHtml(h.title)}</div>
+              <div style="color:var(--muted);">Status: ${h.status}${scheduled}</div>
+            </div>
+            <div style="color:var(--muted);">${videoLink}</div>
+          `;
+          youtubeHistoryList.appendChild(item);
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   // Initial load
   connectSSE();
   refreshTopics();
   refreshStatus();
   fetchTrends();
+  checkYouTubeStatus();
 </script>
 </body>
 </html>

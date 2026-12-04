@@ -688,7 +688,7 @@ let lastGeneratedTopic = '';
     }
   }
 
-  function onYouTubeVideoSelect() {
+  async function onYouTubeVideoSelect() {
     const hasVideo = !!youtubeVideoSelect.value;
     youtubeUploadBtn.disabled = !hasVideo;
     youtubeScheduleBtn.disabled = !hasVideo;
@@ -696,6 +696,15 @@ let lastGeneratedTopic = '';
       const video = youtubeVideos.find((v) => v.filePath === youtubeVideoSelect.value);
       if (video) {
         youtubeUploadFileName.textContent = video.name;
+        // Auto-populate title, description and tags from the generated youtube-metadata.json
+        try {
+          const meta = await api(`/api/youtube/metadata/${video.slug}`);
+          if (meta.title) youtubeTitle.value = meta.title;
+          if (meta.description) youtubeDescription.value = meta.description;
+          if (meta.tags) youtubeTags.value = meta.tags;
+        } catch {
+          // Metadata may not exist for this video — leave fields as-is
+        }
       }
     }
   }

@@ -292,6 +292,20 @@ app.get('/api/youtube/videos', (_req, res) => {
   }
 });
 
+app.get('/api/youtube/metadata/:slug', (_req, res) => {
+  try {
+    const { slug } = _req.params;
+    const file = resolve(OUT_ROOT, slug, 'youtube-metadata.json');
+    if (!existsSync(file)) {
+      return res.status(404).json({ error: 'YouTube metadata not found for this video' });
+    }
+    const metadata = JSON.parse(readFileSync(file, 'utf-8'));
+    res.json(metadata);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to load YouTube metadata' });
+  }
+});
+
 app.post('/api/youtube/upload', async (req, res) => {
   try {
     if (!isYouTubeConnected()) {

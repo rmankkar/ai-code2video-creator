@@ -211,7 +211,7 @@ export function addUploadHistoryEntry(entry: YouTubeUploadHistory): void {
   db.prepare(`
     INSERT INTO upload_history (id, videoId, videoUrl, title, status, scheduledAt, publishedAt, createdAt, error)
     VALUES (@id, @videoId, @videoUrl, @title, @status, @scheduledAt, @publishedAt, @createdAt, @error)
-  ).run(entry);
+  `).run(entry);
 }
 
 /**
@@ -226,8 +226,8 @@ export function updateUploadHistoryEntry(
   );
   if (keys.length === 0) return;
 
-  const setClause = keys.map((k) => `${k} = @${k}`).join(', ');
-  db.prepare(`UPDATE upload_history SET ${setClause} WHERE id = @id`).run({
+  const setClause = keys.map((k) => k + ' = @' + k).join(', ');
+  db.prepare('UPDATE upload_history SET ' + setClause + ' WHERE id = @id').run({
     ...updates,
     id,
   });
@@ -238,7 +238,7 @@ export function updateUploadHistoryEntry(
  */
 export function getUploadHistory(): YouTubeUploadHistory[] {
   const rows = db
-    .prepare(`SELECT * FROM upload_history ORDER BY createdAt DESC`)
+    .prepare('SELECT * FROM upload_history ORDER BY createdAt DESC')
     .all() as YouTubeUploadHistory[];
   return rows;
 }
@@ -285,7 +285,7 @@ export async function uploadVideo(
   try {
     fileSize = statSync(request.videoPath).size;
   } catch {
-    throw new Error(`Video file not found: ${request.videoPath}`);
+    throw new Error('Video file not found: ' + request.videoPath);
   }
 
   // Validate scheduled publishing time is in the future
@@ -358,7 +358,7 @@ export async function uploadVideo(
 
     const video = response.data;
     const videoId = video.id!;
-    const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    const videoUrl = 'https://www.youtube.com/watch?v=' + videoId;
 
     // Update history with success
     updateUploadHistoryEntry(uploadId, {

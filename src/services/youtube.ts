@@ -312,7 +312,7 @@ export async function uploadVideo(
     },
     status: {
       privacyStatus: request.privacyStatus,
-      publishAt: request.publishAt,
+      ...(request.publishAt ? { publishAt: request.publishAt } : {}),
       selfDeclaredMadeForKids: request.madeForKids,
     },
   };
@@ -330,16 +330,17 @@ export async function uploadVideo(
     title: request.title,
     status: 'UPLOADING',
     scheduledAt: request.publishAt,
+    publishedAt: request.publishAt || new Date().toISOString(),
     createdAt: new Date().toISOString(),
+    error: null,
   };
   addUploadHistoryEntry(historyEntry);
 
   try {
     const response = await youtube.videos.insert({
-      part: ['snippet', 'status'],
+      part: ['snippet,status'],
       requestBody,
       media,
-      uploadType: 'resumable',
     }, {
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.bytesRead !== undefined) {

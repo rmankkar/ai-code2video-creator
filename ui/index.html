@@ -430,6 +430,7 @@ let lastGeneratedTopic = '';
           <div>
             <div class="trend-name">${escapeHtml(t.title)}</div>
             <div style="font-size:11px;color:var(--muted);margin-top:2px;">Source: ${t.source}</div>
+            ${t.url ? `<div style="font-size:11px;color:var(--accent-hover);margin-top:2px;"><a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-hover);">${escapeHtml(t.url)}</a></div>` : ''}
           </div>
           <button class="btn btn-sm btn-secondary">Use</button>
         `;

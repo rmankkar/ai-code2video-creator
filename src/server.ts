@@ -170,6 +170,7 @@ app.get('/api/trending-topics', async (_req, res) => {
       id: `hn-${hit.objectID || i}`,
       title: hit.title || '',
       source: 'hn',
+      url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
     }));
     res.json({ topics });
   } catch {

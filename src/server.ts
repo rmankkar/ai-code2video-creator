@@ -193,6 +193,43 @@ app.get('/api/trending-topics', async (_req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// HN source context for a trending topic (post body + top comments)
+// ---------------------------------------------------------------------------
+
+app.get('/api/trending-topics/:objectID/context', async (_req, res) => {
+  try {
+    const { objectID } = _req.params;
+    const itemRes = await fetch(
+      `https://hn.algolia.com/api/v1/items/${objectID}`,
+      { signal: AbortSignal.timeout(10000) },
+    );
+    if (!itemRes.ok) {
+      throw new Error(`HN item API HTTP ${itemRes.status}`);
+    }
+    const item = await itemRes.json();
+
+    const storyText = item.story_text || '';
+
+    let topComments: string[] = [];
+    const commentRes = await fetch(
+      `https://hn.algolia.com/api/v1/search?tags=comment&parent_story=${objectID}&hitsPerPage=5`,
+      { signal: AbortSignal.timeout(10000) },
+    );
+    if (commentRes.ok) {
+      const commentData = await commentRes.json();
+      topComments = (commentData.hits || [])
+        .slice(0, 3)
+        .map((c: any) => c.comment_text || c.story_text || '')
+        .filter(Boolean);
+    }
+
+    res.json({ storyText, topComments });
+  } catch {
+    res.json({ storyText: '', topComments: [] });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // YouTube OAuth2 authentication
 // ---------------------------------------------------------------------------
 
@@ -384,7 +421,7 @@ app.get('/api/youtube/history', (_req, res) => {
 });
 
 app.post('/api/generate/all', (req, res) => {
-  const { topic } = req.body as { topic?: string };
+  const { topic, sourceContext } = req.body as { topic?: string; sourceContext?: string };
   if (!topic || typeof topic !== 'string') {
     return res.status(400).json({ error: 'topic is required' });
   }
@@ -393,8 +430,12 @@ app.post('/api/generate/all', (req, res) => {
       .status(409)
       .json({ error: `${currentKind} "${currentTopic}" is already running` });
   }
+  const cliArgs = ['src/cli/generateAll.ts', topic];
+  if (sourceContext && typeof sourceContext === 'string') {
+    cliArgs.push('--source-context', sourceContext);
+  }
   res.json({ ok: true, started: true, topic });
-  spawnLog('generate:all', topic, ['src/cli/generateAll.ts', topic]);
+  spawnLog('generate:all', topic, cliArgs);
 });
 
 app.post('/api/generate/video', (req, res) => {

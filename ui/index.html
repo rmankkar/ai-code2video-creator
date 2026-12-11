@@ -398,7 +398,11 @@ let lastGeneratedTopic = '';
       }
     }
     try {
-      const res = await api('/api/generate/' + kind, { method: 'POST', body: JSON.stringify({ topic }) });
+      const body = { topic };
+      if (selectedTrendContext) {
+        body.sourceContext = selectedTrendContext;
+      }
+      const res = await api('/api/generate/' + kind, { method: 'POST', body: JSON.stringify(body) });
       if (kind === 'thumbnail' && res.base64) {
         showThumbnail(res.hookText, res.base64, res.mimeType);
       }
@@ -416,6 +420,7 @@ let lastGeneratedTopic = '';
   }
 
   let selectedTrend = null;
+  let selectedTrendContext = '';
 
   async function fetchTrends() {
     trendLoading.style.display = 'block';
@@ -435,7 +440,7 @@ let lastGeneratedTopic = '';
           <button class="btn btn-sm btn-secondary">Use</button>
         `;
         const btn = el.querySelector('button');
-        btn.addEventListener('click', () => selectTrend(t.title));
+        btn.addEventListener('click', () => selectTrend(t));
         trendingTopicsEl.appendChild(el);
       }
     } catch (e) {
@@ -445,9 +450,31 @@ let lastGeneratedTopic = '';
     }
   }
 
-  function selectTrend(title) {
-    topicInput.value = title;
-    selectedTrend = title;
+  async function selectTrend(topic) {
+    topicInput.value = topic.title;
+    selectedTrend = topic.title;
+    selectedTrendContext = '';
+
+    // Fetch HN source context for this trend (post body + top comments)
+    if (topic.source === 'hn' && topic.id) {
+      const objectID = topic.id.replace('hn-', '');
+      try {
+        log(`ℹ️ Loading HN source context…`, 'run');
+        const context = await api(`/api/trending-topics/${objectID}/context`);
+        const parts = [];
+        if (context.storyText) {
+          parts.push(`HN Post Body: ${context.storyText}`);
+        }
+        if (context.topComments && context.topComments.length > 0) {
+          parts.push('Top Comments:\n' + context.topComments.map((c, i) => `${i + 1}. ${c}`).join('\n'));
+        }
+        selectedTrendContext = parts.join('\n\n');
+        log(`ℹ️ Loaded HN source context for "${topic.title}"`, 'run');
+      } catch {
+        // Silently fall back to title-only generation
+      }
+    }
+
     document.querySelectorAll('.trend-topic').forEach(el => {
       el.classList.remove('selected');
       const btn = el.querySelector('button');
@@ -460,7 +487,7 @@ let lastGeneratedTopic = '';
     const cards = document.querySelectorAll('.trend-topic');
     for (const el of cards) {
       const nameEl = el.querySelector('.trend-name');
-      if (nameEl && nameEl.textContent.trim() === title) {
+      if (nameEl && nameEl.textContent.trim() === topic.title) {
         el.classList.add('selected');
         const btn = el.querySelector('button');
         if (btn) {
@@ -470,7 +497,7 @@ let lastGeneratedTopic = '';
         }
       }
     }
-    log(`ℹ️ Selected trend: "${title}"`, 'run');
+    log(`ℹ️ Selected trend: "${topic.title}"`, 'run');
   }
 
   async function stopGeneration() {

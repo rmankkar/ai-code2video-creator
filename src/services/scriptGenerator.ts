@@ -12,6 +12,7 @@ export interface ScriptGenerationOptions {
   topic: string;
   customPrompt?: string;
   model?: string;
+  sourceContext?: string;
 }
 
 export interface ScriptGenerationResult {
@@ -73,7 +74,7 @@ export async function generateScript(
   const client = getNIMClient();
   const startTime = Date.now();
 
-  const userPrompt = createUserPrompt(options.topic, options.customPrompt);
+  const userPrompt = createUserPrompt(options.topic, options.customPrompt, options.sourceContext);
 
   console.log(`🎬 Generating script for: "${options.topic}"`);
   console.log(`   Using model: ${process.env.NVIDIA_NIM_MODEL}`);

@@ -35,6 +35,7 @@ Options:
   --audience, -a          Target audience: general|gamers|tech|casual (default: gamers)
   --duration, -d          Video duration in seconds (default: 60)
   --metadata-prompt, -m   Custom instructions for metadata generation
+  --source-context, -c    HN source context (post body + comments) to ground the script
   --script-output, -s     Script output file path (default: out/<short-topic>/script.json)
   --list-voices           List available voices for current platform
   --help, -h              Show this help
@@ -124,6 +125,10 @@ async function main() {
     ? args[args.indexOf('--metadata-prompt') !== -1 ? args.indexOf('--metadata-prompt') + 1 : args.indexOf('-m') + 1]
     : undefined;
 
+  const sourceContext = args.includes('--source-context') || args.includes('-c')
+    ? args[args.indexOf('--source-context') !== -1 ? args.indexOf('--source-context') + 1 : args.indexOf('-c') + 1]
+    : undefined;
+
   const scriptOutputPath = args.includes('--script-output') || args.includes('-s')
     ? args[args.indexOf('--script-output') !== -1 ? args.indexOf('--script-output') + 1 : args.indexOf('-s') + 1]
     : dirs.paths.scriptJson;
@@ -163,7 +168,7 @@ async function main() {
     // Ensure output directory exists
     mkdirSync(dirname(scriptOutputPath), { recursive: true });
 
-    const scriptResult = await generateScriptWithRetry({ topic, customPrompt });
+    const scriptResult = await generateScriptWithRetry({ topic, customPrompt, sourceContext });
 
     const scriptWithMeta: VideoScript = {
       ...scriptResult.script,

@@ -59,16 +59,23 @@ RULES:
 9. Scene flow: HOOK → DEEP DIVE → IMPLICATIONS → CALL TO ACTION / FUTURE LOOK
 10. Tone: Energetic, authoritative, community-focused — "PixelPulse voice"`;
 
-export function createUserPrompt(topic: string, customPrompt?: string): string {
+export function createUserPrompt(topic: string, customPrompt?: string, sourceContext?: string): string {
   const basePrompt = customPrompt || `Create a PixelPulse script about: ${topic}.
 Style: High-energy vertical short, gaming/tech/trends focus.
 Tone: Hype meets insight — like a tech-savvy friend breaking down the next big thing.
 Target audience: Gamers, builders, early adopters, trend watchers.
 Structure: Scene 1 = Hook (what's happening), Scene 2 = Deep dive (why it matters), Scene 3 = Implications (what it changes), Scene 4 = Future/Action (what's next).`;
 
+  const contextSection = sourceContext
+    ? `\n\nSource Context (from Hacker News discussion):
+${sourceContext}
+
+Use this context to make the script accurate and specific to what people are actually discussing. Reference real details from the discussion when possible.`
+    : '';
+
   return `${basePrompt}
 
-Topic: ${topic}
+Topic: ${topic}${contextSection}
 
 Generate the complete 4-scene script JSON now.`;
 }

@@ -26,15 +26,18 @@
     min-height: 100vh;
   }
   .container {
-    max-width: 720px;
-    margin: 40px auto;
-    padding: 0 20px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
   }
+
+  /* ---------- Header ---------- */
   header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
   }
   .logo {
     width: 32px; height: 32px;
@@ -43,17 +46,95 @@
     display: grid; place-items: center;
     font-weight: 800; font-size: 14px; color: #fff;
   }
-  h1 { font-size: 20px; margin: 0; letter-spacing: -0.5px; }
-  .subtitle { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+  .app-title {
+    font-size: 20px; font-weight: 700; letter-spacing: -0.5px;
+  }
+  .nav-tabs {
+    display: flex; gap: 8px;
+  }
+  .tab-btn {
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    padding: 0 16px;
+    font-size: 14px; font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  .tab-btn.active {
+    color: #fff;
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .tab-btn:hover:not(.active) { color: #fff; }
 
+  .yoke {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+
+  /* ---------- Views ---------- */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ---------- Create layout (60/40) ---------- */
+  .create-grid {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .create-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Source tabs ---------- */
+  .source-tabs {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .source-tab {
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    padding: 0 16px;
+    font-size: 14px; font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  .source-tab.active { color: #fff; background: var(--card); border: 1px solid var(--border); }
+  .source-tab:hover:not(.active) { color: #fff; }
+
+  .source-panel { display: none; }
+  .source-panel.active { display: block; }
+
+  /* ---------- Cards ---------- */
   .card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 24px;
-    margin-bottom: 20px;
   }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; }
 
+  /* Sticky generate card */
+  .generate-card { position: sticky; top: 24px; }
+
+  .selected-topic {
+    font-size: 13px; color: var(--muted); margin-bottom: 12px;
+  }
+  .selected-topic b { color: #fff; }
+
+  /* ---------- Inputs ---------- */
   .input-row {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -63,7 +144,7 @@
   @media (max-width: 520px) {
     .input-row { grid-template-columns: 1fr; }
   }
-  input[type="text"] {
+  input[type="text"], textarea, select {
     width: 100%;
     background: #0f0f16;
     border: 1px solid var(--border);
@@ -72,31 +153,37 @@
     padding: 10px 14px;
     font-size: 15px;
     outline: none;
+    height: 40px;
   }
-  input[type="text"]:focus { border-color: var(--accent); }
+  textarea { height: auto; min-height: 140px; resize: vertical; }
+  input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--accent); }
 
+  /* ---------- Buttons ---------- */
   .btn {
+    height: 40px;
     border: none;
     border-radius: 10px;
-    padding: 10px 18px;
-    font-size: 15px;
-    font-weight: 600;
+    padding: 0 20px;
+    font-size: 14px; font-weight: 600;
     cursor: pointer;
     outline: none;
     transition: transform .05s, filter .2s, opacity .2s;
   }
   .btn:active { transform: scale(0.97); }
   .btn:disabled { opacity: .55; cursor: not-allowed; }
-  .btn-primary {
-    background: var(--accent); color: #fff;
-  }
+  .btn-primary { background: var(--accent); color: #fff; }
   .btn-primary:not(:disabled):hover { filter: brightness(1.1); }
   .btn-secondary { background: #242430; color: var(--text); border: 1px solid var(--border); }
   .btn-secondary:not(:disabled):hover { background: #2e2e3c; }
   .btn-danger { background: var(--danger); color: #fff; }
   .btn-danger:not(:disabled):hover { filter: brightness(1.1); }
+  .btn-sm { height: 32px; font-size: 12.5px; padding: 0 12px; }
   .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .btn-group.vertical { flex-direction: column; }
 
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ---------- Status / logs ---------- */
   .status {
     display: flex; align-items: center; gap: 10px;
     font-size: 13px; color: var(--muted); margin-bottom: 12px;
@@ -110,39 +197,105 @@
     background: #0b0b10;
     border: 1px solid var(--border);
     border-radius: 12px;
-    height: 260px;
+    height: 220px;
     overflow: auto;
     padding: 12px 14px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
     line-height: 1.5;
+    margin-bottom: 8px;
   }
   .log-line { margin: 0 0 6px; white-space: pre-wrap; }
   .log-line.run { color: #93c5fd; }
   .log-line.ok { color: var(--ok); }
   .log-line.err { color: var(--danger); }
 
-  .topics { display: grid; gap: 10px; }
-  .topic {
-    display: flex; align-items: center; justify-content: space-between;
+  /* ---------- Trending ---------- */
+  .trend-row {
+    display: flex;
+    align-items: center; justify-content: space-between;
     background: #16161e; border: 1px solid var(--border);
-    border-radius: 12px; padding: 10px 14px;
+    border-radius: 10px; padding: 8px 12px; margin-bottom: 8px;
+    cursor: pointer;
   }
-  .topic.has-mp4 { border-color: #374151; }
-  .topic-name { font-weight: 600; font-size: 14px; }
-  .topic-actions { display: flex; gap: 8px; }
-  .btn-sm { padding: 6px 12px; font-size: 12.5px; }
-
-  .trending-topics { display: grid; gap: 8px; }
-  .trend-topic {
-    display: flex; align-items: center; justify-content: space-between;
-    background: #16161e; border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 12px;
-  }
-  .trend-topic.selected { border-color: var(--accent); background: #1e1e2e; }
+  .trend-row:hover { border-color: var(--accent); }
+  .trend-row.selected { border-color: var(--accent); background: #1e1e2e; }
   .trend-name { font-weight: 600; font-size: 14px; color: var(--text); }
-  .trend-source { font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .trend-meta { font-size: 11px; color: var(--muted); }
 
+  .trending-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+
+  /* ---------- Library ---------- */
+  .library-filters {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+  }
+  .filter-group { display: flex; gap: 6px; }
+  .filter-btn {
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  .filter-btn.active { color: #fff; border-color: var(--accent); background: rgba(124,107,255,0.15); }
+  .filter-btn:hover:not(.active) { color: #fff; border-color: var(--accent); }
+
+  .library-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .library-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .library-grid { grid-template-columns: 1fr; }
+  }
+
+  .library-card {
+    background: #16161e; border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; height: 100%;
+  }
+  .library-card-name {
+    font-weight: 600; font-size: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .library-card-path {
+    font-size: 11px; color: var(--muted); margin-bottom: 10px;
+  }
+  .library-status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; margin-bottom: 12px;
+  }
+  .status-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px;
+    border-radius: 6px; text-transform: uppercase;
+  }
+  .status-ready { background: rgba(34,197,94,0.15); color: var(--ok); border: 1px solid var(--ok); }
+  .status-pending { background: rgba(245,158,11,0.15); color: var(--warn); border: 1px solid var(--warn); }
+  .library-card-actions {
+    margin-top: auto;
+    display: flex; gap: 8px;
+  }
+
+  /* ---------- Import sections ---------- */
+  .import-section { margin-bottom: 14px; }
+  .import-section-title {
+    display: block; font-size: 11px; font-weight: 700;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.6px; margin-bottom: 8px;
+  }
+
+  /* ---------- Video / Thumbnail ---------- */
   .video-card {
     border-top: 1px solid var(--border);
     padding-top: 16px; margin-top: 16px;
@@ -150,173 +303,217 @@
   video { width: 100%; border-radius: 12px; background: #000; display: block; margin-bottom: 10px; }
   .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px 0; }
 
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .thumb-wrap {
+    aspect-ratio: 9/16; width: 100%; max-width: 260px; margin: 0 auto;
+    background: #000; border-radius: 8px; overflow: hidden; position: relative;
+  }
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-hook {
+    position: absolute; bottom: 8%; left: 10%; right: 10%;
+    color: #fff; font-size: 32px; font-weight: 900;
+    text-shadow: 0 2px 8px rgba(0,0,0,1); text-align: center; display: none;
+  }
+
+  /* ---------- YouTube upload ---------- */
+  .youtube-upload { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .youtube-upload.hidden { display: none; }
+
 </style>
 </head>
 <body>
 <div class="container">
   <header>
     <div class="logo">▶</div>
-    <div>
-      <h1>AI Video Generator</h1>
-      <p class="subtitle">Turn a topic into a vertical short video — script, audio, captions, metadata, and MP4.</p>
+    <div class="app-title">AI Video Generator</div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" id="tabCreate" onclick="showView('Create')">Create</button>
+      <button class="tab-btn" id="tabLibrary" onclick="showView('Library')">Library <span id="libraryCount">(0)</span></button>
+    </nav>
+    <div class="yoke">
+      <span id="youtubeHeaderStatus" style="color:var(--muted);">Checking…</span>
+      <span id="youtubeStatus" style="display:none;"></span>
+      <button class="btn btn-sm btn-primary" id="btnYouTubeConnect" onclick="connectYouTube()" style="display:none;">Connect YouTube</button>
+      <button class="btn btn-sm btn-primary" id="btnYouTubeConnectHeader" onclick="connectYouTube()" style="display:none;">Connect YouTube</button>
+      <button class="btn btn-sm btn-danger" id="btnYouTubeDisconnect" onclick="disconnectYouTube()" style="display:none;">Disconnect</button>
+      <button class="btn btn-sm btn-danger" id="btnYouTubeDisconnectHeader" onclick="disconnectYouTube()" style="display:none;">Disconnect</button>
     </div>
   </header>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="font-size:14px;">Trending Tech Topics</strong>
-      <button class="btn btn-secondary btn-sm" id="btnFetchTrends" onclick="fetchTrends()">Fetch Trends</button>
-    </div>
-    <div id="trendLoading" style="font-size:12px;color:var(--muted);margin-bottom:8px;display:none;">Fetching latest trends…</div>
-    <div class="trending-topics" id="trendingTopics"></div>
-    <p class="hint" style="margin-top:8px;">Pick a trend, then click <b>Generate All</b> to start the full pipeline.</p>
-  </div>
+  <!-- ============ CREATE VIEW ============ -->
+  <div id="viewCreate" class="view active">
+    <div class="create-grid">
+      <!-- LEFT COLUMN: Choose a source -->
+      <div class="create-left">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">1. CHOOSE A SOURCE</span>
+          </div>
+          <div class="source-tabs">
+            <button class="source-tab active" id="srcTrending" onclick="showSource('Trending')">Trending</button>
+            <button class="source-tab" id="srcCustom" onclick="showSource('Custom')">Custom</button>
+            <button class="source-tab" id="srcImport" onclick="showSource('Import')">Import</button>
+          </div>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="font-size:14px;">YouTube Publishing</strong>
-      <button class="btn btn-primary btn-sm" id="btnYouTubeConnect" onclick="connectYouTube()" style="display:none;">Connect YouTube</button>
-      <button class="btn btn-danger btn-sm" id="btnYouTubeDisconnect" onclick="disconnectYouTube()" style="display:none;">Disconnect</button>
-    </div>
-    <div id="youtubeStatus" style="font-size:12px;color:var(--muted);margin-bottom:8px;">Checking connection…</div>
-    <p class="hint" style="margin-top:8px;">Connect your YouTube account to upload videos directly from the UI.</p>
-  </div>
+          <!-- Trending panel -->
+          <div class="source-panel active" id="panelTrending">
+            <div class="input-row" style="margin-bottom:12px;">
+              <input type="text" id="trendSearch" placeholder="Search trends…" oninput="filterTrends()">
+              <button class="btn btn-sm btn-secondary" id="btnFetchTrends" onclick="fetchTrends()">Fetch Trends</button>
+            </div>
+            <div id="trendLoading" style="font-size:12px; color:var(--muted); margin-bottom:8px; display:none;">Fetching trends…</div>
+            <div class="trending-list" id="trendingTopics"></div>
+          </div>
 
-  <div class="card" id="youtubeUploadCard" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <strong style="font-size:14px;">Upload to YouTube</strong>
-    </div>
+          <!-- Custom panel -->
+          <div class="source-panel hidden" id="panelCustom">
+            <div class="input-row">
+              <input type="text" id="topic" placeholder="Enter a topic (e.g. AI in Gaming)" autocomplete="off">
+            </div>
+          </div>
 
-    <div style="margin-bottom:14px;">
-      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Select Video</label>
-      <select id="youtubeVideoSelect" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
-        <option value="">No videos available. Generate a video first.</option>
-      </select>
-    </div>
-
-    <div class="input-row" style="margin-bottom:14px;">
-      <input type="text" id="youtubeTitle" placeholder="Video title" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
-    </div>
-    <div class="input-row" style="margin-bottom:14px;">
-      <textarea id="youtubeDescription" placeholder="Video description" rows="3" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;"></textarea>
-    </div>
-    <div class="input-row" style="margin-bottom:14px;">
-      <input type="text" id="youtubeTags" placeholder="Tags (comma-separated)" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
-    </div>
-
-    <div style="margin-bottom:14px;">
-      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Publishing Option</label>
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:13px; cursor:pointer;">
-        <input type="radio" name="youtubePublishOption" value="now" checked style="accent-color:var(--accent);">
-        <span>Publish Now (Private)</span>
-      </label>
-      <label style="display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:13px; cursor:pointer;">
-        <input type="radio" name="youtubePublishOption" value="schedule" style="accent-color:var(--accent);">
-        <span>Schedule Publishing</span>
-      </label>
-    </div>
-
-    <div id="youtubeScheduleContainer" style="margin-bottom:14px; display:none;">
-      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Schedule Time (Asia/Kolkata IST)</label>
-      <input type="datetime-local" id="youtubeScheduleTime" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
-    </div>
-
-    <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; font-size:13px; color:var(--text); cursor:pointer;">
-      <input type="checkbox" id="youtubeMadeForKids" style="accent-color:var(--accent);">
-      <span>Made for Kids</span>
-    </label>
-
-    <button class="btn btn-primary" id="youtubeUploadBtn" onclick="startYouTubeUpload()" disabled>Upload to YouTube</button>
-    <button class="btn btn-secondary" id="youtubeScheduleBtn" onclick="startYouTubeUpload()" disabled style="margin-left:8px;">Schedule Publishing</button>
-
-    <div id="youtubeUploadProgress" style="margin-top:14px; display:none;">
-      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;">
-        <span id="youtubeUploadFileName"></span>
-        <span id="youtubeUploadPercent">0%</span>
+          <!-- Import panel -->
+          <div class="source-panel hidden" id="panelImport">
+            <textarea id="scriptInput" rows="10" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px;" placeholder="Paste script JSON here..."></textarea>
+            <div class="input-row" style="margin-bottom:8px;">
+              <input type="text" id="importTopic" placeholder="Topic (optional — derived from script title)">
+            </div>
+            <p class="hint">Limits: title ≤100, tag ≤50, kicker ≤60, each line ≤25, description ≤120, narration ≤300, icon ≤2 chars per scene.</p>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="btnImportScript" onclick="importScript()">Import Script</button>
+              <button class="btn btn-secondary" id="btnLoadSample" onclick="loadSampleScript()">Load Sample</button>
+            </div>
+            <div id="scriptPreviewSection" style="display:none; margin-top:12px; padding:10px; background:#16161e; border:1px solid var(--border); border-radius:8px; font-size:12px; color:var(--muted);">
+              <div id="scriptPreview"></div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div style="background:#242430; border-radius:6px; height:8px; overflow:hidden;">
-        <div id="youtubeUploadProgressBar" style="background:var(--accent); height:100%; width:0%;"></div>
+
+      <!-- RIGHT COLUMN: Generate (sticky) -->
+      <div class="create-right">
+        <div class="card generate-card">
+          <div class="card-header">
+            <span class="card-title">2. GENERATE</span>
+          </div>
+          <div class="selected-topic">Selected: <span id="selectedTopicDisplay">—</span></div>
+          <label style="display:flex; align-items:center; gap:8px; margin:12px 0; font-size:13px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="overlayHook" style="accent-color:var(--accent);">
+            <span>Overlay hook text on thumbnail</span>
+          </label>
+          <div class="btn-group vertical">
+            <button class="btn btn-primary" id="btnAll" onclick="run('all')">Generate All</button>
+            <button class="btn btn-secondary" id="btnVideo" onclick="run('video')">Generate Video (MP4)</button>
+            <button class="btn btn-secondary" id="btnThumbnail" onclick="run('thumbnail')">Generate Thumbnail</button>
+            <button class="btn btn-danger" id="btnStop" onclick="stopGeneration()" disabled>Stop</button>
+          </div>
+          <div class="status" id="generateStatus">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">Idle</span>
+          </div>
+          <div class="logs" id="logs"></div>
+          <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
+        </div>
       </div>
-      <div id="youtubeUploadStatus" style="font-size:12px; color:var(--muted); margin-top:6px;"></div>
-    </div>
-
-    <div id="youtubeUploadHistory" style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
-      <strong style="font-size:14px; display:block; margin-bottom:10px;">Upload History</strong>
-      <div id="youtubeHistoryList"></div>
     </div>
   </div>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="font-size:14px;">Import Your Script (JSON)</strong>
-    </div>
-    <p class="hint" style="margin-bottom:10px;">Paste a script in the repo's VideoScript JSON format. Script generation is skipped — audio, captions, metadata and render inputs are built directly from your script.</p>
-    <textarea id="scriptInput" rows="6" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px;" placeholder="Paste script JSON here..."></textarea>
-    <div class="input-row" style="margin-bottom:14px;">
-      <input type="text" id="importTopic" placeholder="Topic (optional — derived from script title)">
-    </div>
-    <div class="btn-group">
-      <button class="btn btn-primary" id="btnImportScript" onclick="importScript()">Import Script</button>
-      <button class="btn btn-secondary" id="btnLoadSample" onclick="loadSampleScript()">Load Sample</button>
-    </div>
-    <div id="scriptPreview" style="display:none; margin-top:10px; padding:10px; background:#16161e; border:1px solid var(--border); border-radius:8px; font-size:12px; color:var(--muted);"></div>
-  </div>
-
-  <div class="card">
-    <div class="status">
-      <span class="dot" id="statusDot"></span>
-      <span id="statusText">Idle</span>
+  <!-- ============ LIBRARY VIEW ============ -->
+  <div id="viewLibrary" class="view hidden">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Video Library</span>
+      </div>
+      <div class="library-filters">
+        <input type="text" id="librarySearch" placeholder="Search videos…" oninput="filterLibrary()">
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+          <button class="filter-btn" data-filter="ready" onclick="setFilter('ready', this)">Ready</button>
+          <button class="filter-btn" data-filter="pending" onclick="setFilter('pending', this)">Video pending</button>
+        </div>
+      </div>
+      <div class="library-grid" id="libraryGrid"></div>
     </div>
 
-    <div class="input-row">
-      <input type="text" id="topic" placeholder="Enter a topic (e.g. AI in Gaming)" autocomplete="off">
+    <!-- YouTube upload section (shown when connected) -->
+    <div class="youtube-upload" id="youtubeUploadCard">
+      <div class="card-header">
+        <span class="card-title">Upload to YouTube</span>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Select Video</label>
+        <select id="youtubeVideoSelect" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+          <option value="">No videos available. Generate a video first.</option>
+        </select>
+      </div>
+      <div class="input-row" style="margin-bottom:14px;">
+        <input type="text" id="youtubeTitle" placeholder="Video title" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+      </div>
+      <div class="input-row" style="margin-bottom:14px;">
+        <textarea id="youtubeDescription" placeholder="Video description" rows="3" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;"></textarea>
+      </div>
+      <div class="input-row" style="margin-bottom:14px;">
+        <input type="text" id="youtubeTags" placeholder="Tags (comma-separated)" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Publishing Option</label>
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:13px; cursor:pointer;">
+          <input type="radio" name="youtubePublishOption" value="now" checked style="accent-color:var(--accent);">
+          <span>Publish Now (Private)</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:13px; cursor:pointer;">
+          <input type="radio" name="youtubePublishOption" value="schedule" style="accent-color:var(--accent);">
+          <span>Schedule Publishing</span>
+        </label>
+      </div>
+      <div id="youtubeScheduleContainer" style="margin-bottom:14px; display:none;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Schedule Time (Asia/Kolkata IST)</label>
+        <input type="datetime-local" id="youtubeScheduleTime" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; font-size:13px; color:var(--text); cursor:pointer;">
+        <input type="checkbox" id="youtubeMadeForKids" style="accent-color:var(--accent);">
+        <span>Made for Kids</span>
+      </label>
+      <button class="btn btn-primary" id="youtubeUploadBtn" onclick="startYouTubeUpload()" disabled>Upload to YouTube</button>
+      <button class="btn btn-secondary" id="youtubeScheduleBtn" onclick="startYouTubeUpload()" disabled style="margin-left:8px;">Schedule Publishing</button>
+      <div id="youtubeUploadProgress" style="margin-top:14px; display:none;">
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;">
+          <span id="youtubeUploadFileName"></span>
+          <span id="youtubeUploadPercent">0%</span>
+        </div>
+        <div style="background:#242430; border-radius:6px; height:8px; overflow:hidden;">
+          <div id="youtubeUploadProgressBar" style="background:var(--accent); height:100%; width:0%;"></div>
+        </div>
+        <div id="youtubeUploadStatus" style="font-size:12px; color:var(--muted); margin-top:6px;"></div>
+      </div>
+      <div id="youtubeUploadHistory" style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
+        <strong style="font-size:14px; display:block; margin-bottom:10px;">Upload History</strong>
+        <div id="youtubeHistoryList"></div>
+      </div>
     </div>
-    <div class="btn-group">
-      <button class="btn btn-primary" id="btnAll" onclick="run('all')">Generate All (Script + Audio + Metadata)</button>
-      <button class="btn btn-secondary" id="btnVideo" onclick="run('video')">Generate Video (MP4)</button>
-      <button class="btn btn-secondary" id="btnThumbnail" onclick="run('thumbnail')">Generate Thumbnail</button>
-      <button class="btn btn-danger" id="btnStop" onclick="stopGeneration()" disabled>Stop</button>
+
+    <!-- Video player -->
+    <div id="videoCard" class="card video-card" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">Video</span>
+        <button class="btn btn-primary btn-sm" onclick="downloadVideo()">Download MP4</button>
+      </div>
+      <video id="video" controls playsinline poster=""></video>
     </div>
-    <p class="hint">Run <b>Generate All</b> first, then <b>Generate Video</b>. Each topic gets its own folder under <code>out/<short-topic>/</code>.</p>
-    <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted); cursor:pointer;">
-      <input type="checkbox" id="overlayHook" style="accent-color:var(--accent);">
-      <span>Overlay Hook Text on Thumbnail</span>
-    </label>
+
+    <!-- Thumbnail -->
+    <div id="thumbnailCard" class="card" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">Thumbnail</span>
+        <button class="btn btn-primary btn-sm" onclick="downloadThumbnail()">Download PNG</button>
+      </div>
+      <div class="thumb-wrap">
+        <img id="thumbnailImg" src="" alt="Thumbnail">
+        <div id="thumbnailHookOverlay" class="thumb-hook"></div>
+      </div>
+      <div id="thumbnailHookLabel" style="margin-top:8px; font-size:12px; color:var(--muted); text-align:center;"></div>
+    </div>
   </div>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="font-size:14px;">Logs</strong>
-      <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
-    </div>
-    <div class="logs" id="logs"></div>
-  </div>
-
-  <div class="card">
-    <strong style="font-size:14px;">Topics</strong>
-    <div class="topics" id="topics"></div>
-  </div>
-
-  <div id="videoCard" class="card video-card" style="display:none;">
-    <strong style="font-size:14px;">Video</strong>
-    <video id="video" controls playsinline poster=""></video>
-    <div class="btn-group" style="margin-top:8px;">
-      <button class="btn btn-primary btn-sm" onclick="downloadVideo()">Download MP4</button>
-    </div>
-  </div>
-
-  <div id="thumbnailCard" class="card" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="font-size:14px;">Thumbnail</strong>
-      <button class="btn btn-primary btn-sm" onclick="downloadThumbnail()">Download PNG</button>
-    </div>
-    <div style="aspect-ratio:9/16; width:100%; max-width:300px; margin:0 auto; background:#000; border-radius:8px; overflow:hidden; position:relative;">
-      <img id="thumbnailImg" src="" style="width:100%; height:100%; object-fit:cover;" alt="Thumbnail">
-      <div id="thumbnailHookOverlay" style="position:absolute; bottom:8%; left:10%; right:10%; color:#fff; font-size:32px; font-weight:900; text-shadow:0 2px 8px rgba(0,0,0,1); text-align:center; display:none;"></div>
-    </div>
-    <div id="thumbnailHookLabel" style="margin-top:8px; font-size:12px; color:var(--muted); text-align:center;"></div>
-  </div>
 </div>
 
 <script>
@@ -326,22 +523,30 @@
   const btnAll = document.getElementById('btnAll');
   const btnVideo = document.getElementById('btnVideo');
   const logsEl = document.getElementById('logs');
-  const topicsEl = document.getElementById('topics');
+  const btnFetchTrends = document.getElementById('btnFetchTrends');
+  const overlayHook = document.getElementById('overlayHook');
+  const btnStop = document.getElementById('btnStop');
+  const selectedTopicDisplay = document.getElementById('selectedTopicDisplay');
+  const trendingTopicsEl = document.getElementById('trendingTopics');
+  const trendSearch = document.getElementById('trendSearch');
+  const libraryGrid = document.getElementById('libraryGrid');
+  const librarySearch = document.getElementById('librarySearch');
+  const libraryCount = document.getElementById('libraryCount');
   const videoCard = document.getElementById('videoCard');
   const videoEl = document.getElementById('video');
   const btnThumbnail = document.getElementById('btnThumbnail');
-  const btnStop = document.getElementById('btnStop');
-  const btnFetchTrends = document.getElementById('btnFetchTrends');
-  const overlayHook = document.getElementById('overlayHook');
+  const btnFetchTrendsEl = btnFetchTrends;
   const thumbnailCard = document.getElementById('thumbnailCard');
   const thumbnailImg = document.getElementById('thumbnailImg');
   const thumbnailHookOverlay = document.getElementById('thumbnailHookOverlay');
   const thumbnailHookLabel = document.getElementById('thumbnailHookLabel');
   const trendLoading = document.getElementById('trendLoading');
-  const trendingTopicsEl = document.getElementById('trendingTopics');
   const youtubeStatusEl = document.getElementById('youtubeStatus');
   const btnYouTubeConnect = document.getElementById('btnYouTubeConnect');
   const btnYouTubeDisconnect = document.getElementById('btnYouTubeDisconnect');
+  const btnYouTubeConnectHeader = document.getElementById('btnYouTubeConnectHeader');
+  const btnYouTubeDisconnectHeader = document.getElementById('btnYouTubeDisconnectHeader');
+  const youtubeHeaderStatus = document.getElementById('youtubeHeaderStatus');
   const youtubeVideoSelect = document.getElementById('youtubeVideoSelect');
   const youtubeTitle = document.getElementById('youtubeTitle');
   const youtubeDescription = document.getElementById('youtubeDescription');
@@ -364,6 +569,7 @@
   const btnImportScript = document.getElementById('btnImportScript');
   const btnLoadSample = document.getElementById('btnLoadSample');
   const scriptPreview = document.getElementById('scriptPreview');
+  const scriptPreviewSection = document.getElementById('scriptPreviewSection');
   let lastImportedTopic = '';
 
   // Wire up YouTube upload event listeners
@@ -374,8 +580,30 @@
   toggleYouTubeSchedule();
 
   let eventSource = null;
-let lastGeneratedTopic = '';
+  let lastGeneratedTopic = '';
+  let allTopics = [];
+  let currentFilter = 'all';
 
+  // ---------- View switching ----------
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+    document.getElementById('view' + name).classList.add('active');
+    document.getElementById('tab' + name).classList.add('active');
+    if (name === 'Library') {
+      refreshTopics();
+    }
+  }
+
+  // ---------- Source switching within Create ----------
+  function showSource(name) {
+    document.querySelectorAll('.source-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.source-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('src' + name).classList.add('active');
+    document.getElementById('panel' + name).classList.add('active');
+  }
+
+  // ---------- Logging ----------
   function log(msg, kind = '') {
     const line = document.createElement('div');
     line.className = 'log-line ' + kind;
@@ -397,6 +625,13 @@ let lastGeneratedTopic = '';
     btnFetchTrends.disabled = running;
   }
 
+  function setSelectedTopic(topic) {
+    lastGeneratedTopic = topic;
+    topicInput.value = topic;
+    selectedTopicDisplay.textContent = topic || '—';
+  }
+
+  // ---------- API ----------
   async function api(path, opts = {}) {
     const res = await fetch(path, {
       headers: { 'Content-Type': 'application/json', ...opts.headers },
@@ -414,7 +649,7 @@ let lastGeneratedTopic = '';
     if (!topic) {
       if (kind === 'thumbnail' && lastGeneratedTopic) {
         topic = lastGeneratedTopic;
-        topicInput.value = topic;
+        setSelectedTopic(topic);
         log(`ℹ️ Using last generated topic: "${topic}"`, 'run');
       } else {
         log('⚠️ Please enter a topic.', 'err');
@@ -430,7 +665,7 @@ let lastGeneratedTopic = '';
       if (kind === 'thumbnail' && res.base64) {
         showThumbnail(res.hookText, res.base64, res.mimeType);
       }
-      lastGeneratedTopic = topic;
+      setSelectedTopic(topic);
       log(`▶ Started ${kind} "${topic}"`, 'run');
     } catch (e) {
       log('❌ ' + e.message, 'err');
@@ -439,7 +674,7 @@ let lastGeneratedTopic = '';
   }
 
   function runTopicThumbnail(slug, name) {
-    topicInput.value = name;
+    setSelectedTopic(name);
     run('thumbnail');
   }
 
@@ -454,12 +689,12 @@ let lastGeneratedTopic = '';
       trendingTopicsEl.innerHTML = '';
       for (const t of topics) {
         const el = document.createElement('div');
-        el.className = 'trend-topic';
+        el.className = 'trend-row';
         el.innerHTML = `
           <div>
             <div class="trend-name">${escapeHtml(t.title)}</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Source: ${t.source}</div>
-            ${t.url ? `<div style="font-size:11px;color:var(--accent-hover);margin-top:2px;"><a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-hover);">${escapeHtml(t.url)}</a></div>` : ''}
+            <div class="trend-meta">Source: ${t.source}</div>
+            ${t.url ? `<div class="trend-meta"><a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-hover);">${escapeHtml(t.url)}</a></div>` : ''}
           </div>
           <button class="btn btn-sm btn-secondary">Use</button>
         `;
@@ -474,21 +709,27 @@ let lastGeneratedTopic = '';
     }
   }
 
+  function filterTrends() {
+    const q = trendSearch.value.toLowerCase();
+    document.querySelectorAll('.trend-row').forEach(el => {
+      const text = el.textContent.toLowerCase();
+      el.style.display = text.includes(q) ? '' : 'none';
+    });
+  }
+
   async function selectTrend(topic) {
     topicInput.value = topic.title;
+    setSelectedTopic(topic.title);
     selectedTrend = topic.title;
     selectedTrendContext = '';
 
-    // Fetch HN source context for this trend (post body + top comments)
     if (topic.source === 'hn' && topic.id) {
       const objectID = topic.id.replace('hn-', '');
       try {
         log(`ℹ️ Loading HN source context…`, 'run');
         const context = await api(`/api/trending-topics/${objectID}/context`);
         const parts = [];
-        if (context.storyText) {
-          parts.push(`HN Post Body: ${context.storyText}`);
-        }
+        if (context.storyText) parts.push(`HN Post Body: ${context.storyText}`);
         if (context.topComments && context.topComments.length > 0) {
           parts.push('Top Comments:\n' + context.topComments.map((c, i) => `${i + 1}. ${c}`).join('\n'));
         }
@@ -499,26 +740,19 @@ let lastGeneratedTopic = '';
       }
     }
 
-    document.querySelectorAll('.trend-topic').forEach(el => {
+    document.querySelectorAll('.trend-row').forEach(el => {
       el.classList.remove('selected');
       const btn = el.querySelector('button');
-      if (btn) {
-        btn.classList.remove('btn-primary');
-        btn.classList.add('btn-secondary');
-        btn.textContent = 'Use';
-      }
+      if (btn) btn.textContent = 'Used';
     });
-    const cards = document.querySelectorAll('.trend-topic');
-    for (const el of cards) {
+    // Highlight the clicked row
+    const rows = document.querySelectorAll('.trend-row');
+    for (const el of rows) {
       const nameEl = el.querySelector('.trend-name');
       if (nameEl && nameEl.textContent.trim() === topic.title) {
         el.classList.add('selected');
         const btn = el.querySelector('button');
-        if (btn) {
-          btn.classList.remove('btn-secondary');
-          btn.classList.add('btn-primary');
-          btn.textContent = 'Selected';
-        }
+        if (btn) btn.textContent = 'Selected';
       }
     }
     log(`ℹ️ Selected trend: "${topic.title}"`, 'run');
@@ -533,10 +767,7 @@ let lastGeneratedTopic = '';
     }
   }
 
-  // ============================================================================
-  // Import Script (JSON) — skips script generation, builds audio + metadata
-  // ============================================================================
-
+  // ---------- Import Script ----------
   function loadSampleScript() {
     const sample = {
       title: 'MY CUSTOM VIDEO',
@@ -545,50 +776,10 @@ let lastGeneratedTopic = '';
       width: 1080,
       height: 1920,
       scenes: [
-        {
-          startFrame: 0,
-          endFrame: 150,
-          tag: 'SCENE 1',
-          kicker: 'INTRO',
-          lines: ['HELLO', 'WORLD'],
-          description: 'Opening scene.',
-          narration: 'Welcome to my custom video.',
-          accentLineIndex: 0,
-          icon: '👋',
-        },
-        {
-          startFrame: 150,
-          endFrame: 300,
-          tag: 'SCENE 2',
-          kicker: 'BODY',
-          lines: ['YOUR', 'SCRIPT'],
-          description: 'The main content.',
-          narration: 'This is your own script, imported straight into the pipeline.',
-          accentLineIndex: 1,
-          icon: '📝',
-        },
-        {
-          startFrame: 300,
-          endFrame: 450,
-          tag: 'SCENE 3',
-          kicker: 'MORE',
-          lines: ['KEEP', 'GOING'],
-          description: 'Continuing the story.',
-          narration: 'More content flows here with your own words and pacing.',
-          accentLineIndex: 0,
-          icon: '➡️',
-        },
-        {
-          startFrame: 450,
-          endFrame: 600,
-          tag: 'SCENE 4',
-          kicker: 'OUTRO',
-          lines: ['THANKS', 'BYE'],
-          description: 'Closing scene.',
-          narration: 'Thanks for watching. That was your custom script turned into a video.',
-          accentLineIndex: 1,
-          icon: '👋',
-        },
+        { startFrame: 0, endFrame: 150, tag: 'SCENE 1', kicker: 'INTRO', lines: ['HELLO', 'WORLD'], description: 'Opening scene.', narration: 'Welcome to my custom video.', accentLineIndex: 0, icon: '👋' },
+        { startFrame: 150, endFrame: 300, tag: 'SCENE 2', kicker: 'BODY', lines: ['YOUR', 'SCRIPT'], description: 'The main content.', narration: 'This is your own script, imported straight into the pipeline.', accentLineIndex: 1, icon: '📝' },
+        { startFrame: 300, endFrame: 450, tag: 'SCENE 3', kicker: 'MORE', lines: ['KEEP', 'GOING'], description: 'Continuing the story.', narration: 'More content flows here with your own words and pacing.', accentLineIndex: 0, icon: '➡️' },
+        { startFrame: 450, endFrame: 600, tag: 'SCENE 4', kicker: 'OUTRO', lines: ['THANKS', 'BYE'], description: 'Closing scene.', narration: 'Thanks for watching. That was your custom script turned into a video.', accentLineIndex: 1, icon: '👋' },
       ],
       metadata: {
         generatedAt: new Date().toISOString(),
@@ -624,13 +815,13 @@ let lastGeneratedTopic = '';
         body: JSON.stringify(body),
       });
       lastImportedTopic = res.topic;
-      topicInput.value = res.topic;
+      setSelectedTopic(res.topic);
       scriptPreview.innerHTML = `
         <div style="font-weight:600; margin-bottom:4px; color:var(--ok);">✅ Imported: ${escapeHtml(script.title || res.topic)}</div>
         <div>Scenes: ${script.scenes ? script.scenes.length : 0} • Slug: ${escapeHtml(res.slug)}</div>
         <div style="margin-top:4px;">Audio + metadata generation started. Watch the logs below.</div>
       `;
-      scriptPreview.style.display = 'block';
+      scriptPreviewSection.style.display = 'block';
       log(`✅ Script imported "${res.topic}" — audio + metadata generation started`, 'ok');
       refreshTopics();
     } catch (e) {
@@ -641,34 +832,62 @@ let lastGeneratedTopic = '';
     }
   }
 
+  // ---------- Topics / Library ----------
   async function refreshTopics() {
     try {
       const topics = await api('/api/topics');
-      topicsEl.innerHTML = '';
-      if (topics.length === 0) {
-        topicsEl.innerHTML = '<div class="empty">No topics yet. Generate one above.</div>';
-      }
-      for (const t of topics) {
-        const el = document.createElement('div');
-        el.className = 'topic' + (t.hasMp4 ? ' has-mp4' : '');
-        el.innerHTML = `
-          <div>
-            <div class="topic-name">${escapeHtml(t.name)}</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">out/${escapeHtml(t.slug)}/</div>
-          </div>
-          <div class="topic-actions">
-            ${t.hasMp4 ? `
-              <button class="btn btn-primary btn-sm" onclick="playVideo('${escapeAttr(t.slug)}')">Play</button>
-            ` : `
-              <button class="btn btn-secondary btn-sm" disabled>Video pending</button>
-            `}
-            <button class="btn btn-secondary btn-sm" onclick="runTopicThumbnail('${escapeAttr(t.slug)}', '${escapeAttr(t.name)}')">Thumbnail</button>
-          </div>
-        `;
-        topicsEl.appendChild(el);
-      }
+      allTopics = topics;
+      libraryCount.textContent = '(' + topics.length + ')';
+      renderLibrary();
     } catch (e) {
       log('❌ Failed to load topics: ' + e.message, 'err');
+    }
+  }
+
+  function setFilter(filter, btnEl) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    renderLibrary();
+  }
+
+  function filterLibrary() {
+    renderLibrary();
+  }
+
+  function renderLibrary() {
+    const q = librarySearch.value.toLowerCase();
+    libraryGrid.innerHTML = '';
+    let shown = 0;
+    for (const t of allTopics) {
+      const nameMatch = t.name.toLowerCase().includes(q);
+      const slugMatch = t.slug.toLowerCase().includes(q);
+      if (!nameMatch && !slugMatch) continue;
+
+      let ready = t.hasMp4;
+      if (currentFilter === 'ready' && !ready) continue;
+      if (currentFilter === 'pending' && ready) continue;
+
+      const el = document.createElement('div');
+      el.className = 'library-card';
+      el.innerHTML = `
+        <div class="library-card-name">${escapeHtml(t.name)}</div>
+        <div class="library-card-path">out/${escapeHtml(t.slug)}/</div>
+        <div class="library-status">
+          <span class="status-badge ${ready ? 'status-ready' : 'status-pending'}">${ready ? 'Ready' : 'Pending'}</span>
+        </div>
+        <div class="library-card-actions">
+          ${ready ? `
+            <button class="btn btn-sm btn-primary" onclick="playVideo('${escapeAttr(t.slug)}')">Play</button>
+          ` : `<span class="status-badge status-pending">Video pending</span>`}
+          <button class="btn btn-sm btn-secondary" onclick="runTopicThumbnail('${escapeAttr(t.slug)}', '${escapeAttr(t.name)}')">Thumbnail</button>
+        </div>
+      `;
+      libraryGrid.appendChild(el);
+      shown++;
+    }
+    if (shown === 0) {
+      libraryGrid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:24px;">No videos found.</div>';
     }
   }
 
@@ -677,7 +896,7 @@ let lastGeneratedTopic = '';
       const s = await api('/api/status');
       setRunning(s.running, s.topic, s.kind);
     } catch (e) {
-      // ignore status poll failures
+      // ignore
     }
   }
 
@@ -740,11 +959,11 @@ let lastGeneratedTopic = '';
     const src = thumbnailImg.src;
     const a = document.createElement('a');
     a.href = src;
-    a.download = topicInput.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-thumbnail.png';
+    a.download = (topicInput.value.trim() || 'video').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-thumbnail.png';
     a.click();
   }
 
-  // Connect SSE log stream
+  // ---------- SSE ----------
   function connectSSE() {
     if (eventSource) eventSource.close();
     eventSource = new EventSource('/api/events');
@@ -753,7 +972,6 @@ let lastGeneratedTopic = '';
         const data = JSON.parse(e.data);
         if (data.message) {
           log(data.message);
-          // Process finished — re-check status to re-enable buttons
           if (data.message.includes('exited with code')) {
             setTimeout(() => { refreshStatus(); refreshTopics(); }, 500);
           }
@@ -766,34 +984,28 @@ let lastGeneratedTopic = '';
     };
   }
 
-  // Poll status + topics periodically
   setInterval(() => {
     refreshStatus();
     refreshTopics();
   }, 4000);
 
-  // YouTube connection functions
+  // ---------- YouTube ----------
   async function checkYouTubeStatus() {
     try {
       const status = await api('/api/youtube/status');
-      if (status.connected) {
-        youtubeStatusEl.textContent = `Connected to YouTube${status.channelTitle ? ` as "${status.channelTitle}"` : ''}`;
-        youtubeStatusEl.style.color = 'var(--ok)';
-        btnYouTubeConnect.style.display = 'none';
-        btnYouTubeDisconnect.style.display = 'inline-block';
-        document.getElementById('youtubeUploadCard').style.display = 'block';
+      const connected = status.connected;
+      youtubeHeaderStatus.textContent = connected ? `Connected${status.channelTitle ? ` as "${status.channelTitle}"` : ''}` : 'Not connected';
+      youtubeHeaderStatus.style.color = connected ? 'var(--ok)' : 'var(--muted)';
+      btnYouTubeConnectHeader.style.display = connected ? 'none' : 'inline-block';
+      btnYouTubeDisconnectHeader.style.display = connected ? 'inline-block' : 'none';
+      document.getElementById('youtubeUploadCard').style.display = connected ? 'block' : 'none';
+      if (connected) {
         loadYouTubeVideos();
         loadYouTubeUploadHistory();
-      } else {
-        youtubeStatusEl.textContent = 'Not connected to YouTube';
-        youtubeStatusEl.style.color = 'var(--muted)';
-        btnYouTubeConnect.style.display = 'inline-block';
-        btnYouTubeDisconnect.style.display = 'none';
-        document.getElementById('youtubeUploadCard').style.display = 'none';
       }
     } catch (e) {
-      youtubeStatusEl.textContent = 'Failed to check YouTube connection';
-      youtubeStatusEl.style.color = 'var(--danger)';
+      youtubeHeaderStatus.textContent = 'Failed to check YouTube connection';
+      youtubeHeaderStatus.style.color = 'var(--danger)';
     }
   }
 
@@ -816,10 +1028,7 @@ let lastGeneratedTopic = '';
     }
   }
 
-  // ============================================================================
-  // YouTube Upload Functions
-  // ============================================================================
-
+  // ---------- YouTube Upload ----------
   let youtubeVideos = [];
   let currentUploadId = null;
   let uploadProgressInterval = null;
@@ -844,7 +1053,7 @@ let lastGeneratedTopic = '';
         youtubeScheduleBtn.disabled = false;
       }
     } catch (e) {
-      // Ignore - YouTube may not be connected
+      // Ignore
     }
   }
 
@@ -856,15 +1065,12 @@ let lastGeneratedTopic = '';
       const video = youtubeVideos.find((v) => v.filePath === youtubeVideoSelect.value);
       if (video) {
         youtubeUploadFileName.textContent = video.name;
-        // Auto-populate title, description and tags from the generated youtube-metadata.json
         try {
           const meta = await api(`/api/youtube/metadata/${video.slug}`);
           if (meta.title) youtubeTitle.value = meta.title;
           if (meta.description) youtubeDescription.value = meta.description;
           if (meta.tags) youtubeTags.value = meta.tags;
-        } catch {
-          // Metadata may not exist for this video — leave fields as-is
-        }
+        } catch {}
       }
     }
   }
@@ -879,13 +1085,11 @@ let lastGeneratedTopic = '';
   async function startYouTubeUpload() {
     const videoPath = youtubeVideoSelect.value;
     if (!videoPath) return;
-
     const title = youtubeTitle.value.trim();
     const description = youtubeDescription.value.trim();
     const tags = youtubeTags.value.trim();
     const publishOption = document.querySelector('input[name="youtubePublishOption"]:checked').value;
     const madeForKids = youtubeMadeForKids.checked;
-
     let publishAt = null;
     if (publishOption === 'schedule') {
       const scheduleTime = youtubeScheduleTime.value;
@@ -895,34 +1099,23 @@ let lastGeneratedTopic = '';
       }
       publishAt = new Date(scheduleTime).toISOString();
     }
-
     youtubeUploadBtn.disabled = true;
     youtubeScheduleBtn.disabled = true;
-
     youtubeUploadProgress.style.display = 'block';
     youtubeUploadFileName.textContent = videoPath.split('/').pop();
     youtubeUploadProgressBar.style.width = '0%';
     youtubeUploadPercent.textContent = '0%';
     youtubeUploadStatus.textContent = 'Starting upload…';
-
     try {
       const res = await api('/api/youtube/upload', {
         method: 'POST',
         body: JSON.stringify({
-          videoPath,
-          title,
-          description,
-          tags,
-          categoryId: '22',
-          privacyStatus: 'private',
-          publishAt,
-          madeForKids,
+          videoPath, title, description, tags,
+          categoryId: '22', privacyStatus: 'private', publishAt, madeForKids,
         }),
       });
-
       currentUploadId = res.uploadId;
       youtubeUploadStatus.textContent = 'Uploading…';
-
       if (uploadProgressInterval) clearInterval(uploadProgressInterval);
       uploadProgressInterval = setInterval(async () => {
         try {
@@ -938,9 +1131,7 @@ let lastGeneratedTopic = '';
             youtubeScheduleBtn.disabled = false;
             loadYouTubeUploadHistory();
           }
-        } catch {
-          // Ignore polling errors
-        }
+        } catch {}
       }, 1000);
     } catch (e) {
       youtubeUploadBtn.disabled = false;
@@ -973,12 +1164,10 @@ let lastGeneratedTopic = '';
           youtubeHistoryList.appendChild(item);
         }
       }
-    } catch {
-      // Ignore
-    }
+    } catch {}
   }
 
-  // Initial load
+  // ---------- Initial load ----------
   connectSSE();
   refreshTopics();
   refreshStatus();

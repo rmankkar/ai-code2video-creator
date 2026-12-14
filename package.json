@@ -43,6 +43,7 @@
     "generate:audio": "tsx src/cli/generateAudio.ts",
     "generate:metadata": "tsx src/cli/generateMetadata.ts",
     "generate:all": "tsx src/cli/generateAll.ts",
+    "generate:from-script": "tsx src/cli/generateFromScript.ts",
     "upload:drive": "tsx src/cli/uploadToDrive.ts",
     "upload:drive:test": "tsx src/cli/uploadToDrive.ts -- --test",
     "server": "tsx src/server.ts"

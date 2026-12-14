@@ -248,6 +248,22 @@
   </div>
 
   <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:14px;">Import Your Script (JSON)</strong>
+    </div>
+    <p class="hint" style="margin-bottom:10px;">Paste a script in the repo's VideoScript JSON format. Script generation is skipped — audio, captions, metadata and render inputs are built directly from your script.</p>
+    <textarea id="scriptInput" rows="6" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px;" placeholder="Paste script JSON here..."></textarea>
+    <div class="input-row" style="margin-bottom:14px;">
+      <input type="text" id="importTopic" placeholder="Topic (optional — derived from script title)">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btnImportScript" onclick="importScript()">Import Script</button>
+      <button class="btn btn-secondary" id="btnLoadSample" onclick="loadSampleScript()">Load Sample</button>
+    </div>
+    <div id="scriptPreview" style="display:none; margin-top:10px; padding:10px; background:#16161e; border:1px solid var(--border); border-radius:8px; font-size:12px; color:var(--muted);"></div>
+  </div>
+
+  <div class="card">
     <div class="status">
       <span class="dot" id="statusDot"></span>
       <span id="statusText">Idle</span>
@@ -341,6 +357,14 @@
   const youtubeUploadProgressBar = document.getElementById('youtubeUploadProgressBar');
   const youtubeUploadStatus = document.getElementById('youtubeUploadStatus');
   const youtubeHistoryList = document.getElementById('youtubeHistoryList');
+
+  // Import script (JSON) element refs
+  const scriptInput = document.getElementById('scriptInput');
+  const importTopic = document.getElementById('importTopic');
+  const btnImportScript = document.getElementById('btnImportScript');
+  const btnLoadSample = document.getElementById('btnLoadSample');
+  const scriptPreview = document.getElementById('scriptPreview');
+  let lastImportedTopic = '';
 
   // Wire up YouTube upload event listeners
   youtubeVideoSelect.onchange = onYouTubeVideoSelect;
@@ -506,6 +530,114 @@ let lastGeneratedTopic = '';
       log('⏹ Stop requested', 'run');
     } catch (e) {
       log('❌ Failed to stop: ' + e.message, 'err');
+    }
+  }
+
+  // ============================================================================
+  // Import Script (JSON) — skips script generation, builds audio + metadata
+  // ============================================================================
+
+  function loadSampleScript() {
+    const sample = {
+      title: 'MY CUSTOM VIDEO',
+      durationFrames: 600,
+      fps: 30,
+      width: 1080,
+      height: 1920,
+      scenes: [
+        {
+          startFrame: 0,
+          endFrame: 150,
+          tag: 'SCENE 1',
+          kicker: 'INTRO',
+          lines: ['HELLO', 'WORLD'],
+          description: 'Opening scene.',
+          narration: 'Welcome to my custom video.',
+          accentLineIndex: 0,
+          icon: '👋',
+        },
+        {
+          startFrame: 150,
+          endFrame: 300,
+          tag: 'SCENE 2',
+          kicker: 'BODY',
+          lines: ['YOUR', 'SCRIPT'],
+          description: 'The main content.',
+          narration: 'This is your own script, imported straight into the pipeline.',
+          accentLineIndex: 1,
+          icon: '📝',
+        },
+        {
+          startFrame: 300,
+          endFrame: 450,
+          tag: 'SCENE 3',
+          kicker: 'MORE',
+          lines: ['KEEP', 'GOING'],
+          description: 'Continuing the story.',
+          narration: 'More content flows here with your own words and pacing.',
+          accentLineIndex: 0,
+          icon: '➡️',
+        },
+        {
+          startFrame: 450,
+          endFrame: 600,
+          tag: 'SCENE 4',
+          kicker: 'OUTRO',
+          lines: ['THANKS', 'BYE'],
+          description: 'Closing scene.',
+          narration: 'Thanks for watching. That was your custom script turned into a video.',
+          accentLineIndex: 1,
+          icon: '👋',
+        },
+      ],
+      metadata: {
+        generatedAt: new Date().toISOString(),
+        model: 'custom',
+        prompt: 'User-provided script',
+        version: '1.0.0',
+      },
+    };
+    scriptInput.value = JSON.stringify(sample, null, 2);
+    log('ℹ️ Loaded sample script into editor', 'run');
+  }
+
+  async function importScript() {
+    const raw = scriptInput.value.trim();
+    if (!raw) {
+      log('⚠️ Please paste a script JSON first.', 'err');
+      return;
+    }
+    let script;
+    try {
+      script = JSON.parse(raw);
+    } catch (e) {
+      log('❌ Invalid JSON: ' + e.message, 'err');
+      return;
+    }
+    const body = { script, topic: importTopic.value.trim() || undefined };
+    try {
+      btnImportScript.disabled = true;
+      btnImportScript.textContent = 'Importing…';
+      setRunning(true, importTopic.value.trim() || '(script)', 'generate:from-script');
+      const res = await api('/api/generate/from-script', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      lastImportedTopic = res.topic;
+      topicInput.value = res.topic;
+      scriptPreview.innerHTML = `
+        <div style="font-weight:600; margin-bottom:4px; color:var(--ok);">✅ Imported: ${escapeHtml(script.title || res.topic)}</div>
+        <div>Scenes: ${script.scenes ? script.scenes.length : 0} • Slug: ${escapeHtml(res.slug)}</div>
+        <div style="margin-top:4px;">Audio + metadata generation started. Watch the logs below.</div>
+      `;
+      scriptPreview.style.display = 'block';
+      log(`✅ Script imported "${res.topic}" — audio + metadata generation started`, 'ok');
+      refreshTopics();
+    } catch (e) {
+      log('❌ Import failed: ' + e.message, 'err');
+    } finally {
+      btnImportScript.disabled = false;
+      btnImportScript.textContent = 'Import Script';
     }
   }
 

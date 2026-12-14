@@ -44,6 +44,10 @@ import {
 } from 'fs';
 import { basename, resolve } from 'path';
 
+import { VIDEO_CONFIG } from './config/video.js';
+import { validateScript, type VideoScript } from './types/script.js';
+import { createTopicDir, refreshRenderInputs } from './lib/output.js';
+
 const app = express();
 const PORT = 3003;
 
@@ -450,6 +454,109 @@ app.post('/api/generate/video', (req, res) => {
   }
   res.json({ ok: true, started: true, topic });
   spawnLog('generate:video', topic, ['src/cli/generateVideo.ts', topic]);
+});
+
+app.post('/api/generate/from-script', (req, res) => {
+  if (isRunning()) {
+    return res
+      .status(409)
+      .json({ error: `${currentKind} "${currentTopic}" is already running` });
+  }
+
+  const { script, topic, voice, rate, audience, durationSeconds } = req.body as {
+    script?: unknown;
+    topic?: string;
+    voice?: string;
+    rate?: number;
+    audience?: string;
+    durationSeconds?: number;
+  };
+
+  if (!script || typeof script !== 'object') {
+    return res.status(400).json({ error: 'script is required' });
+  }
+
+  let normalized: VideoScript;
+  try {
+    normalized = validateScript(script) as VideoScript;
+  } catch (error) {
+    return res.status(400).json({
+      error: `Invalid script: ${error instanceof Error ? error.message : String(error)}`,
+    });
+  }
+
+  // Normalize the imported script so it renders identically to a generated one
+  // (script generation is skipped — we only fix frame/layout metadata).
+  const now = new Date().toISOString();
+  normalized = {
+    ...normalized,
+    durationFrames: VIDEO_CONFIG.durationInFrames,
+    fps: VIDEO_CONFIG.fps,
+    width: VIDEO_CONFIG.width,
+    height: VIDEO_CONFIG.height,
+    scenes: normalized.scenes.map((scene, i) => ({
+      ...scene,
+      startFrame: i * VIDEO_CONFIG.sceneDurationFrames,
+      endFrame: (i + 1) * VIDEO_CONFIG.sceneDurationFrames,
+    })),
+    metadata: {
+      generatedAt: normalized.metadata?.generatedAt ?? now,
+      model: normalized.metadata?.model ?? 'user-imported',
+      prompt: normalized.metadata?.prompt ?? 'User-provided script (UI import)',
+      version: normalized.metadata?.version ?? '1.0.0',
+    },
+  };
+
+  const t = topic || normalized.title;
+  const dirs = createTopicDir(t);
+
+  // Write script files synchronously so the script is immediately available
+  // to Remotion (and to the UI preview) before audio/metadata are generated.
+  writeFileSync(dirs.paths.scriptJson, JSON.stringify(normalized, null, 2));
+
+  const tsPath = dirs.paths.scriptTs;
+  writeFileSync(
+    tsPath,
+    `// Auto-generated — do not edit manually
+import type { VideoScript } from '../types/script';
+
+const script: VideoScript = ${JSON.stringify(normalized, null, 2)};
+
+export default script;
+`,
+  );
+
+  const configPath = dirs.paths.configJson;
+  writeFileSync(
+    configPath,
+    JSON.stringify(
+      {
+        scriptPath: './generated/script',
+        script: normalized,
+        video: {
+          durationInFrames: normalized.durationFrames,
+          fps: normalized.fps,
+          width: normalized.width,
+          height: normalized.height,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+
+  refreshRenderInputs(dirs);
+
+  // Spawn the audio + metadata generation (script generation is skipped).
+  // Logs are streamed to the UI via the existing SSE log channel.
+  const cliArgs: string[] = ['src/cli/generateFromScript.ts', dirs.dir];
+  if (voice) cliArgs.push('--voice', voice);
+  if (rate !== undefined) cliArgs.push('--rate', String(rate));
+  if (audience) cliArgs.push('--audience', audience);
+  if (durationSeconds !== undefined) cliArgs.push('--duration', String(durationSeconds));
+  spawnLog('generate:from-script', t, cliArgs);
+
+  res.json({ ok: true, started: true, topic: t, slug: dirs.slug, dir: dirs.dir });
 });
 
 app.post('/api/stop', (_req, res) => {

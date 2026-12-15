@@ -1157,7 +1157,13 @@
         youtubeUploadFileName.textContent = video.name;
         try {
           const meta = await api(`/api/youtube/metadata/${video.slug}`);
-          if (meta.title) youtubeTitle.value = meta.title;
+          if (meta.title) {
+            let title = meta.title;
+            if (!title.includes('#pixelpulse')) {
+              title += ' #pixelpulse #ai #techshorts';
+            }
+            youtubeTitle.value = title;
+          }
           if (meta.description) youtubeDescription.value = meta.description;
           if (meta.tags) youtubeTags.value = meta.tags;
         } catch {}

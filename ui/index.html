@@ -248,6 +248,22 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 16px;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  .library-grid::-webkit-scrollbar {
+    width: 8px;
+  }
+  .library-grid::-webkit-scrollbar-track {
+    background: #16161e;
+    border-radius: 4px;
+  }
+  .library-grid::-webkit-scrollbar-thumb {
+    background: #3a3a4a;
+    border-radius: 4px;
+  }
+  .library-grid::-webkit-scrollbar-thumb:hover {
+    background: #4a4a5a;
   }
   @media (max-width: 900px) {
     .library-grid { grid-template-columns: repeat(2, 1fr); }
@@ -317,6 +333,49 @@
   /* ---------- YouTube upload ---------- */
   .youtube-upload { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; }
   .youtube-upload.hidden { display: none; }
+
+  /* ---------- Toast notifications ---------- */
+  .toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1000;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 240px;
+    max-width: 360px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    pointer-events: auto;
+    animation-name: toastSlideIn, toastFadeOut;
+    animation-duration: 0.25s, 0.3s;
+    animation-timing-function: ease-out, ease-out;
+    animation-delay: 0s, 4.6s;
+    animation-fill-mode: forwards, forwards;
+    opacity: 1;
+  }
+  @keyframes toastSlideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes toastFadeOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(20px); opacity: 0; }
+  }
+  .toast.ok { border-left-color: var(--ok); }
+  .toast.err { border-left-color: var(--danger); }
+  .toast.warn { border-left-color: var(--warn); }
 
 </style>
 </head>
@@ -441,9 +500,12 @@
       </div>
       <div style="margin-bottom:14px;">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Select Video</label>
-        <select id="youtubeVideoSelect" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
-          <option value="">No videos available. Generate a video first.</option>
-        </select>
+        <div style="display:flex; gap:8px;">
+          <select id="youtubeVideoSelect" style="flex:1; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
+            <option value="">No videos available. Generate a video first.</option>
+          </select>
+          <button class="btn btn-sm btn-secondary" onclick="refreshYouTubeVideos()" title="Refresh video list">⟳</button>
+        </div>
       </div>
       <div class="input-row" style="margin-bottom:14px;">
         <input type="text" id="youtubeTitle" placeholder="Video title" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
@@ -514,6 +576,7 @@
     </div>
   </div>
 
+  <div class="toast-container" id="toastContainer"></div>
 </div>
 
 <script>
@@ -881,6 +944,7 @@
             <button class="btn btn-sm btn-primary" onclick="playVideo('${escapeAttr(t.slug)}')">Play</button>
           ` : `<span class="status-badge status-pending">Video pending</span>`}
           <button class="btn btn-sm btn-secondary" onclick="runTopicThumbnail('${escapeAttr(t.slug)}', '${escapeAttr(t.name)}')">Thumbnail</button>
+          <button class="btn btn-sm btn-secondary" onclick="copyScript('${escapeAttr(t.slug)}')" title="Copy script.json to clipboard">📋</button>
         </div>
       `;
       libraryGrid.appendChild(el);
@@ -902,6 +966,27 @@
 
   function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function escapeAttr(s) { return s.replace(/"/g, '&quot;'); }
+
+  function showToast(message, type = 'ok') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
+  }
+
+  async function copyScript(slug) {
+    try {
+      const res = await fetch(`/api/script/${encodeURIComponent(slug)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const scriptText = await res.text();
+      await navigator.clipboard.writeText(scriptText);
+      showToast('Script copied to clipboard', 'ok');
+    } catch (e) {
+      showToast('Failed to copy script: ' + e.message, 'err');
+    }
+  }
 
   function playVideo(slug) {
     videoCard.style.display = 'block';
@@ -1055,6 +1140,11 @@
     } catch (e) {
       // Ignore
     }
+  }
+
+  async function refreshYouTubeVideos() {
+    await loadYouTubeVideos();
+    showToast('Video list refreshed', 'ok');
   }
 
   async function onYouTubeVideoSelect() {

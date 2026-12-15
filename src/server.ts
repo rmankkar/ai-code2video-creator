@@ -348,6 +348,24 @@ app.get('/api/youtube/metadata/:slug', (_req, res) => {
   }
 });
 
+app.get('/api/script/:slug', (_req, res) => {
+  try {
+    const { slug } = _req.params;
+    const topicDir = findTopicDirForSlug(slug);
+    if (!topicDir) {
+      return res.status(404).json({ error: 'topic not found' });
+    }
+    const file = resolve(topicDir, 'script.json');
+    if (!existsSync(file)) {
+      return res.status(404).json({ error: 'script not found' });
+    }
+    res.setHeader('Content-Type', 'application/json');
+    createReadStream(file).pipe(res);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to load script' });
+  }
+});
+
 app.post('/api/youtube/upload', async (req, res) => {
   try {
     if (!isYouTubeConnected()) {

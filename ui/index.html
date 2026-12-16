@@ -782,8 +782,9 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     btnAll.disabled = running;
     btnVideo.disabled = running;
     btnThumbnail.disabled = running;
-    btnStop.disabled = !running;
     btnFetchTrends.disabled = running;
+    btnStop.disabled = !running;
+    document.querySelectorAll('.btn-library-regenerate').forEach(b => b.disabled = running);
   }
 
   function setSelectedTopic(topic) {
@@ -837,6 +838,22 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
   function runTopicThumbnail(slug, name) {
     setSelectedTopic(name);
     run('thumbnail');
+  }
+
+  async function runTopicVideo(slug, name) {
+    setSelectedTopic(name);
+    try {
+      const res = await api('/api/generate/video', {
+        method: 'POST',
+        body: JSON.stringify({ topic: name }),
+      });
+      log(`▶ Started video regeneration "${name}"`, 'run');
+      showToast('Video regeneration started', 'ok');
+      refreshTopics();
+    } catch (e) {
+      log('❌ ' + e.message, 'err');
+      showToast('Failed to start video regeneration: ' + e.message, 'err');
+    }
   }
 
   let selectedTrend = null;
@@ -1050,6 +1067,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
             <button class="btn btn-sm btn-primary" onclick="playVideo('${escapeAttr(t.slug)}')">Play</button>
           ` : `<span class="status-badge status-pending">Video pending</span>`}
           <button class="btn btn-sm btn-secondary" onclick="runTopicThumbnail('${escapeAttr(t.slug)}', '${escapeAttr(t.name)}')">Thumbnail</button>
+          <button class="btn btn-sm btn-secondary btn-library-regenerate" onclick="runTopicVideo('${escapeAttr(t.slug)}', '${escapeAttr(t.name)}')">Regenerate</button>
           <button class="btn btn-sm btn-secondary" onclick="copyScript('${escapeAttr(t.slug)}')" title="Copy script.json to clipboard">📋</button>
         </div>
       `;

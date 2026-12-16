@@ -44,7 +44,7 @@ ${sceneContext}
 ${customPrompt ? `CUSTOM INSTRUCTIONS: ${customPrompt}` : ''}
 
 REQUIREMENTS:
-1. TITLE: Catchy, click-worthy, max ${YOUTUBE_LIMITS.TITLE_MAX} chars. Include hooks like "Why...", "How...", "The Truth About...", "Stop...", "Don't...". No clickbait - must deliver on promise.
+1. TITLE: Catchy, click-worthy, max ${YOUTUBE_LIMITS.TITLE_MAX - 29} chars (leaves room for appended hashtags). Include hooks like "Why...", "How...", "The Truth About...", "Stop...", "Don't...". No clickbait - must deliver on promise.
 2. DESCRIPTION: 2-3 engaging sentences + 8-12 relevant hashtags (including #Shorts). First 2 lines are critical for preview.
 3. TAGS: 10-15 comma-separated keywords for YouTube tags box. Mix broad + specific.
 4. FIRST COMMENT: Pinned comment to boost engagement. Ask a question, share a hot take, or add value. Max ${YOUTUBE_LIMITS.COMMENT_MAX} chars. Natural, not promotional.

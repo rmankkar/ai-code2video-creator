@@ -443,7 +443,7 @@ app.get('/api/youtube/history', (_req, res) => {
 });
 
 app.post('/api/generate/all', (req, res) => {
-  const { topic, sourceContext } = req.body as { topic?: string; sourceContext?: string };
+  const { topic, sourceContext, theme } = req.body as { topic?: string; sourceContext?: string; theme?: string };
   if (!topic || typeof topic !== 'string') {
     return res.status(400).json({ error: 'topic is required' });
   }
@@ -456,7 +456,10 @@ app.post('/api/generate/all', (req, res) => {
   if (sourceContext && typeof sourceContext === 'string') {
     cliArgs.push('--source-context', sourceContext);
   }
-  res.json({ ok: true, started: true, topic });
+  if (theme && typeof theme === 'string') {
+    cliArgs.push('--theme', theme);
+  }
+  res.json({ ok: true, started: true, topic, theme: theme ?? 'pixelpulse' });
   spawnLog('generate:all', topic, cliArgs);
 });
 
@@ -481,13 +484,14 @@ app.post('/api/generate/from-script', (req, res) => {
       .json({ error: `${currentKind} "${currentTopic}" is already running` });
   }
 
-  const { script, topic, voice, rate, audience, durationSeconds } = req.body as {
+  const { script, topic, voice, rate, audience, durationSeconds, theme } = req.body as {
     script?: unknown;
     topic?: string;
     voice?: string;
     rate?: number;
     audience?: string;
     durationSeconds?: number;
+    theme?: string;
   };
 
   if (!script || typeof script !== 'object') {
@@ -512,6 +516,7 @@ app.post('/api/generate/from-script', (req, res) => {
     fps: VIDEO_CONFIG.fps,
     width: VIDEO_CONFIG.width,
     height: VIDEO_CONFIG.height,
+    theme: theme ?? normalized.theme ?? 'pixelpulse',
     scenes: normalized.scenes.map((scene, i) => ({
       ...scene,
       startFrame: i * VIDEO_CONFIG.sceneDurationFrames,
@@ -572,6 +577,7 @@ export default script;
   if (rate !== undefined) cliArgs.push('--rate', String(rate));
   if (audience) cliArgs.push('--audience', audience);
   if (durationSeconds !== undefined) cliArgs.push('--duration', String(durationSeconds));
+  if (theme) cliArgs.push('--theme', theme);
   spawnLog('generate:from-script', t, cliArgs);
 
   res.json({ ok: true, started: true, topic: t, slug: dirs.slug, dir: dirs.dir });

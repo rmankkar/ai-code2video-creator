@@ -36,6 +36,7 @@ Options:
   --duration, -d          Video duration in seconds (default: 60)
   --metadata-prompt, -m   Custom instructions for metadata generation
   --source-context, -c    HN source context (post body + comments) to ground the script
+  --theme, -t             Video theme: pixelpulse|neon-noir (default: pixelpulse)
   --script-output, -s     Script output file path (default: out/<short-topic>/script.json)
   --list-voices           List available voices for current platform
   --help, -h              Show this help
@@ -44,6 +45,7 @@ Examples:
   npm run generate:all "AI test automation"
   npm run generate:all "Quality engineering" --prompt "Focus on enterprise" --audience tech
   npm run generate:all "Game dev tips" --voice "Microsoft Zira Desktop" --rate 180
+  npm run generate:all "Neon video" --theme neon-noir
   npm run generate:all --list-voices
 
 Output:
@@ -129,6 +131,10 @@ async function main() {
     ? args[args.indexOf('--source-context') !== -1 ? args.indexOf('--source-context') + 1 : args.indexOf('-c') + 1]
     : undefined;
 
+  const theme = args.includes('--theme') || args.includes('-t')
+    ? args[args.indexOf('--theme') !== -1 ? args.indexOf('--theme') + 1 : args.indexOf('-t') + 1]
+    : undefined;
+
   const scriptOutputPath = args.includes('--script-output') || args.includes('-s')
     ? args[args.indexOf('--script-output') !== -1 ? args.indexOf('--script-output') + 1 : args.indexOf('-s') + 1]
     : dirs.paths.scriptJson;
@@ -179,6 +185,7 @@ async function main() {
         prompt: customPrompt || topic,
         version: '1.0.0',
       },
+      theme: theme ?? 'pixelpulse',
     };
 
     writeFileSync(scriptOutputPath, JSON.stringify(scriptWithMeta, null, 2));
@@ -199,6 +206,7 @@ export default script;
     const config = {
       scriptPath: "./generated/script",
       script: scriptWithMeta,
+      theme: scriptWithMeta.theme,
       video: {
         durationInFrames: scriptWithMeta.durationFrames,
         fps: scriptWithMeta.fps,

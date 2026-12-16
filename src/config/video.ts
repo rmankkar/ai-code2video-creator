@@ -19,15 +19,6 @@ export const VIDEO_CONFIG = {
     right: 60,
   },
 
-  // Color palette (matching existing Short.tsx)
-  colors: {
-    bg: '#070816',
-    violet: '#9B7BFF',
-    cyan: '#5CEBFF',
-    white: '#F7F7FF',
-    muted: '#A6A9C5',
-    pink: '#FF65C8',
-  },
 } as const;
 
 export type VideoConfig = typeof VIDEO_CONFIG;

@@ -69,6 +69,7 @@ export const VideoScriptSchema = z.object({
   }),
   globalNarration: z.string().optional(), // Optional intro/outro
   viralHooks: ViralHooksSchema.optional(), // Dynamic viral elements config
+  theme: z.string().optional(), // Theme ID for video styling (default: pixelpulse)
 });
 
 // ============================================
@@ -157,5 +158,6 @@ export function createEmptyScript(title: string = 'Untitled'): VideoScript {
       prompt: 'Manual creation',
       version: '1.0.0',
     },
+    theme: 'pixelpulse',
   };
 }

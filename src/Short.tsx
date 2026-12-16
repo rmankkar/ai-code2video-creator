@@ -9,6 +9,7 @@ import {
 
 import { VideoScript, ScriptScene, AudioManifest } from "./types/script";
 import { VIDEO_CONFIG } from "./config/video";
+import { getTheme, type Theme } from "./config/themes";
 import { AudioPlayer } from "./components/AudioPlayer";
 import { DynamicElements } from "./components/DynamicElements";
 import logoImage from "../ui/pixelpulse_logo.png";
@@ -17,9 +18,8 @@ interface ShortProps {
   script?: VideoScript;          // generated script passed directly (preferred)
   scriptPath?: string;           // path to generated script module (fallback)
   audioManifest?: AudioManifest; // passed from Composition (static, rarely changes)
+  theme?: string;                // theme ID for video styling (default: pixelpulse)
 }
-
-const C = VIDEO_CONFIG.colors;
 
 const clamp = {
   extrapolateLeft: "clamp" as const,
@@ -81,9 +81,13 @@ const fallbackScenes: ScriptScene[] = [
   },
 ];
 
-export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest }) => {
+export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest, theme: themeProp }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+
+  // Resolve theme (falls back to pixelpulse when not specified)
+  const theme: Theme = getTheme(themeProp ?? script?.theme);
+  const TC = theme.colors;
 
   // DEBUG: Visual indicator of script source
   // const scriptSource = script
@@ -156,8 +160,8 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: C.bg,
-        color: C.white,
+        backgroundColor: TC.bg,
+        color: TC.white,
         fontFamily: "Arial, Helvetica, sans-serif",
         overflow: "hidden",
       }}
@@ -191,20 +195,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
       {/* Animated gradient atmosphere */}
       <AbsoluteFill
         style={{
-          background: `
-            radial-gradient(
-              ellipse at ${25 + Math.sin(frame / 55) * 12}%
-              ${25 + Math.cos(frame / 65) * 8}%,
-              rgba(112, 65, 255, 0.24),
-              transparent 48%
-            ),
-            radial-gradient(
-              ellipse at ${80 + Math.cos(frame / 48) * 10}%
-              ${65 + Math.sin(frame / 50) * 12}%,
-              rgba(0, 205, 255, 0.15),
-              transparent 42%
-            )
-          `,
+          background: theme.backgroundCSS,
         }}
       />
 
@@ -212,17 +203,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
       <AbsoluteFill
         style={{
           opacity: 0.13,
-          backgroundImage: `
-            linear-gradient(
-              rgba(166,169,197,0.28) 1px,
-              transparent 1px
-            ),
-            linear-gradient(
-              90deg,
-              rgba(166,169,197,0.28) 1px,
-              transparent 1px
-            )
-          `,
+          backgroundImage: theme.gridCSS,
           backgroundSize: "58px 58px",
           transform: `translateY(${(frame * 0.25) % 58}px)`,
         }}
@@ -239,9 +220,9 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
             width: p.size,
             height: p.size,
             borderRadius: "50%",
-            background: i % 3 === 0 ? C.cyan : C.violet,
+            background: i % 3 === 0 ? TC.secondary : TC.accent,
             opacity: 0.25 + Math.abs(Math.sin(frame / 22 + i)) * 0.55,
-            boxShadow: `0 0 12px ${i % 3 === 0 ? C.cyan : C.violet}`,
+            boxShadow: `0 0 12px ${i % 3 === 0 ? TC.secondary : TC.accent}`,
           }}
         />
       ))}
@@ -292,16 +273,16 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
               letterSpacing: 2,
             }}
           >
-            PixelPulse<span style={{ color: C.cyan }}>//</span>Shorts
+            PixelPulse<span style={{ color: TC.secondary }}>//</span>Shorts
           </div>
         </div>
 
         <div
           style={{
             padding: "10px 15px",
-            border: "1px solid rgba(155,123,255,0.5)",
+            border: `1px solid ${TC.accent}`,
             borderRadius: 30,
-            color: C.muted,
+            color: TC.muted,
             fontSize: 24,
             letterSpacing: 2,
           }}
@@ -327,8 +308,8 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
           style={{
             width: 35,
             height: 2,
-            background: C.cyan,
-            boxShadow: `0 0 12px ${C.cyan}`,
+            background: TC.accent,
+            boxShadow: `0 0 12px ${TC.accent}`,
           }}
         />
         <div
@@ -336,7 +317,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
             fontSize: 40,
             fontWeight: 700,
             letterSpacing: 3,
-            color: C.cyan,
+            color: TC.accent,
           }}
         >
           {scene.tag}
@@ -359,7 +340,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
           style={{
             position: "absolute",
             inset: 0,
-            border: `1px solid ${C.violet}`,
+            border: `1px solid ${TC.accent}`,
             borderRadius: 42,
             transform: "rotate(45deg)",
           }}
@@ -368,7 +349,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
           style={{
             position: "absolute",
             inset: 25,
-            border: `1px solid ${C.cyan}`,
+            border: `1px solid ${TC.secondary}`,
             borderRadius: "50%",
           }}
         />
@@ -377,8 +358,8 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
             position: "absolute",
             inset: 62,
             borderRadius: 18,
-            background: `linear-gradient(135deg, ${C.violet}, ${C.cyan})`,
-            boxShadow: `0 0 50px ${C.violet}`,
+            background: theme.accentGradient,
+            boxShadow: `0 0 50px ${TC.accent}`,
           }}
         />
       </div>
@@ -399,7 +380,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
           style={{
             fontSize: 61,
             fontWeight: 700,
-            color: C.muted,
+            color: TC.muted,
             letterSpacing: 4,
             marginBottom: 25,
           }}
@@ -427,9 +408,9 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
                 whiteSpace: "nowrap",
                 opacity: wordProgress,
                 transform: `translateX(${(1 - wordProgress) * -65}px)`,
-                color: isAccent ? "transparent" : C.white,
+                color: isAccent ? "transparent" : TC.white,
                 background: isAccent
-                  ? `linear-gradient(100deg, ${C.violet}, ${C.cyan})`
+                  ? theme.accentGradient
                   : undefined,
                 backgroundClip: isAccent ? "text" : undefined,
                 WebkitBackgroundClip: isAccent ? "text" : undefined,
@@ -452,7 +433,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
             }) * 390}px`,
             height: 5,
             borderRadius: 8,
-            background: `linear-gradient(90deg, ${C.violet}, ${C.cyan})`,
+            background: theme.accentGradient,
             boxShadow: `0 0 22px rgba(92,235,255,0.4)`,
           }}
         />
@@ -461,7 +442,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
           style={{
             fontSize: 58,
             lineHeight: 1.45,
-            color: C.muted,
+            color: TC.muted,
             marginTop: 60,
             maxWidth: 700,
             opacity: interpolate(local, [18, 35], [0, 1], clamp),
@@ -486,7 +467,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
         <div
           style={{
             fontSize: 37,
-            color: C.muted,
+            color: TC.muted,
             letterSpacing: 2,
           }}
         >
@@ -496,7 +477,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
           style={{
             fontSize: 27,
             fontWeight: 800,
-            color: C.cyan,
+            color: TC.accent,
           }}
         >
           0{sceneIndex + 1} / 0{scenes.length}
@@ -520,8 +501,8 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
             width: `${progress}%`,
             height: "100%",
             borderRadius: 10,
-            background: `linear-gradient(90deg, ${C.violet}, ${C.cyan})`,
-            boxShadow: `0 0 15px ${C.cyan}`,
+            background: theme.accentGradient,
+            boxShadow: `0 0 15px ${TC.secondary}`,
           }}
         />
       </div>
@@ -538,7 +519,7 @@ export const Short: React.FC<ShortProps> = ({ script, scriptPath, audioManifest 
       {/* Scene transition flash */}
       <AbsoluteFill
         style={{
-          background: C.violet,
+          background: TC.accent,
           opacity:
             sceneIndex > 0
               ? interpolate(

@@ -8,8 +8,8 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { VideoScript, AudioManifest, ViralHooks } from "../types/script";
 import { VIDEO_CONFIG } from "../config/video";
+import { getTheme, type Theme } from "../config/themes";
 
-const C = VIDEO_CONFIG.colors;
 const SAFE_BOTTOM = VIDEO_CONFIG.safeMargin.bottom; // Use config value (200px)
 
 // Simple seeded PRNG for deterministic "randomness"
@@ -35,6 +35,7 @@ interface DynamicElementsProps {
   script: VideoScript;
   audioManifest: AudioManifest;
   viralHooks?: ViralHooks;
+  theme?: string; // theme ID for color styling
 }
 
 function generateCommentLines(script: VideoScript, count: number = 8): string[] {
@@ -81,9 +82,14 @@ export const DynamicElements: React.FC<DynamicElementsProps> = ({
   script,
   audioManifest,
   viralHooks,
+  theme: themeProp,
 }) => {
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
+
+  // Resolve theme colors
+  const theme: Theme = getTheme(themeProp ?? script?.theme);
+  const TC = theme.colors;
 
   // Merge defaults with provided config
   const hooks = useMemo(() => ({
@@ -96,7 +102,7 @@ export const DynamicElements: React.FC<DynamicElementsProps> = ({
     trendPulse: {
       enabled: true,
       height: 10,
-      color: C.cyan,
+      color: TC.secondary,
       samples: 60,
       ...viralHooks?.trendPulse,
     },
@@ -179,7 +185,7 @@ export const DynamicElements: React.FC<DynamicElementsProps> = ({
             fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
             fontSize: 21,
             fontWeight: 600,
-            color: C.muted,
+            color: TC.muted,
             opacity: 0.7,
             textTransform: "uppercase",
             letterSpacing: 0.5,
@@ -229,7 +235,7 @@ export const DynamicElements: React.FC<DynamicElementsProps> = ({
               style={{
                 flex: 1,
                 height: Math.max(1, Math.round(amp * pulseHeight * 4)),
-                background: `linear-gradient(180deg, ${pulseColor}, ${C.violet})`,
+                background: `linear-gradient(180deg, ${pulseColor}, ${TC.accent})`,
                 borderRadius: 1,
                 opacity: 0.85,
                 willChange: "height",
@@ -251,15 +257,15 @@ export const DynamicElements: React.FC<DynamicElementsProps> = ({
             fontSize: 40,
             fontWeight: 700,
             letterSpacing: 1.5,
-            color: C.cyan,
+            color: TC.secondary,
             opacity: wm.opacity,
-            textShadow: `0 0 8px ${C.cyan}`,
+            textShadow: `0 0 8px ${TC.secondary}`,
             willChange: "transform",
             transition: "transform 0.02s linear",
           }}
         >
           {wm.handle}
-          {glitchPhase && <span style={{ marginLeft: 4, color: C.pink }}>_</span>}
+          {glitchPhase && <span style={{ marginLeft: 4, color: TC.accent }}>_</span>}
         </div>
       )}
     </AbsoluteFill>

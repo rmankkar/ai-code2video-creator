@@ -42,6 +42,7 @@ const defaultProps: CompositionProps = {
   scriptPath,
   script,
   audioManifest,
+  theme: script?.theme ?? undefined,
 };
 
 // Calculate metadata from generated script (for title/description in Remotion UI)

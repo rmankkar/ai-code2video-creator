@@ -53,12 +53,14 @@ Options:
   --rate, -r          Speech rate in words/min (default: 165)
   --audience, -a      Target audience: general|gamers|tech|casual (default: gamers)
   --duration, -d      Video duration in seconds for metadata (default: 60)
+  --theme, -t         Video theme: pixelpulse|neon-noir (default: pixelpulse)
   --list-voices       List available voices for current platform
   --help, -h          Show this help
 
 Examples:
   npm run generate:from-script "AI in Gaming"
   npm run generate:from-script "AI in Gaming" --voice "Alex" --rate 180 --audience tech
+  npm run generate:from-script "Neon video" --theme neon-noir
   npm run generate:from-script out/ai-in-gaming-1
   npm run generate:from-script --list-voices
 
@@ -138,6 +140,10 @@ async function main() {
   const duration = args.includes('--duration') || args.includes('-d')
     ? parseInt(args[args.indexOf('--duration') !== -1 ? args.indexOf('--duration') + 1 : args.indexOf('-d') + 1], 10)
     : 60;
+
+  const theme = args.includes('--theme') || args.includes('-t')
+    ? args[args.indexOf('--theme') !== -1 ? args.indexOf('--theme') + 1 : args.indexOf('-t') + 1]
+    : undefined;
 
   // Check dependencies first
   const deps = checkDependencies();
@@ -223,6 +229,7 @@ async function main() {
     // Config doesn't exist yet
   }
   fullConfig.audioManifest = manifest;
+  if (theme) fullConfig.theme = theme;
   writeFileSync(configPath, JSON.stringify(fullConfig, null, 2));
   console.log(`📝 Composition config updated: ${configPath}`);
 

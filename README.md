@@ -22,7 +22,7 @@
 
 | Input | Output |
 |-------|--------|
-| A **topic string** (e.g., `"AI in Gaming"`) | **MP4 video** (1080×1920, 30fps, 20s) with:<br>• 4 animated scenes<br>• Kinetic typography<br>• Synchronized narration audio<br>• WebVTT captions<br>• **YouTube Shorts metadata** (title, description, tags, pinned comment)<br>• **One-click YouTube upload** with OAuth2 |
+| A **topic string** (e.g., `"AI in Gaming"`) | **MP4 video** (1080×1920, 30fps, 20s) with:<br>• 4 animated scenes<br>• Kinetic typography<br>• Synchronized narration audio<br>• WebVTT captions<br>• **YouTube Shorts metadata** (title, description, tags, pinned comment)<br>• **One-click YouTube upload** with OAuth2 + optional custom thumbnail |
 | **Your own script JSON** (import) | **Audio + metadata** generated from your script — skip script generation entirely |
 | **Trending topic** from Hacker News | Full pipeline (script → audio → metadata → video → upload) |
 
@@ -57,6 +57,9 @@ Connect your YouTube account through the UI and upload videos directly — with 
 
 ### 📊 Auto-Populated YouTube Metadata
 Select a generated video in the upload form and its title, description, and tags are auto-filled from the saved `youtube-metadata.json`. Hashtags `#pixelpulse #ai #techshorts` are appended to titles automatically.
+
+### 🖼 Custom Thumbnail Upload
+In the YouTube upload card, browse and select a local image (PNG/JPEG/WebP, max 2 MB, 16:9) as a custom thumbnail. It's uploaded together with the video and automatically set as the video's thumbnail on YouTube via the `thumbnails.set` API — no separate step needed.
 
 ### 🔥 Trending Tech Topics (with URLs)
 Fetch real-time trending topics from Hacker News. Each topic now shows its source URL so you can read the original story before turning it into a video. Fallback curated list keeps things lively if HN is down.
@@ -275,10 +278,10 @@ npm run dev
 5. Watch live logs in the sticky Generate panel
 
 **Library tab:**
-1. Browse your **Video Library** (3-card grid, searchable, filterable by Ready/Pending)
+1. Browse your **Video Library** (sorted newest-first, searchable, filterable by Ready/Pending)
 2. **Play** rendered videos, generate **Thumbnails**, **Copy Script** to clipboard
-3. **Upload to YouTube** — select video, title/description/tags auto-populate, hashtags appended, schedule or publish now
-4. View **Upload History** with links to your YouTube videos
+3. **Upload to YouTube** — select video, title/description/tags auto-populate, hashtags appended, browse and attach a custom thumbnail image, schedule or publish now
+4. View **Upload History** with links to your YouTube videos (scrollable list)
 
 **Remotion Studio (`http://localhost:3000`)** — Live preview of the `PixelPulseShort` composition. Use this to tweak visuals, see frame-accurate rendering, and iterate on the video component (`src/Short.tsx`).
 
@@ -321,8 +324,9 @@ npm run generate:metadata -- --no-save
 
 1. Connect: Click **Connect YouTube** in the header → completes OAuth2 flow in browser
 2. Select: Pick a generated video from the dropdown — title/description/tags auto-populate
-3. Publish: Choose **Publish Now (Private)** or **Schedule Publishing** with a date/time
-4. Upload: Click **Upload to YouTube** — watch progress bar, see upload history with YouTube links
+3. Thumbnail: Browse and select a local image (PNG/JPEG/WebP, max 2 MB, 16:9) as a custom thumbnail — preview shows inline
+4. Publish: Choose **Publish Now (Private)** or **Schedule Publishing** with a date/time
+5. Upload: Click **Upload to YouTube** — video + thumbnail upload together, watch progress bar, see upload history with YouTube links
 
 ### Google Drive Upload
 

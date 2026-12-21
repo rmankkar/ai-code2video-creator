@@ -151,23 +151,27 @@ app.get('/api/topics', (_req, res) => {
   const topics = readdirSync(OUT_ROOT)
     .map((name) => {
       const dir = resolve(OUT_ROOT, name);
-      let isDir = false;
+      let stats;
       try {
-        isDir = statSync(dir).isDirectory();
+        stats = statSync(dir);
       } catch {
         return null;
       }
-      if (!isDir) return null;
+      if (!stats.isDirectory()) return null;
       const mp4 = resolve(dir, `${name}.mp4`);
+      const hasMp4 = existsSync(mp4);
+      // Prefer creation time (birthtime), fall back to modification time
+      const createdAt = stats.birthtimeMs > 0 ? stats.birthtimeMs : stats.mtimeMs;
       return {
         name,
         slug: name,
-        hasMp4: existsSync(mp4),
-        mp4Url: existsSync(mp4) ? `/api/video/${name}` : null,
+        hasMp4,
+        mp4Url: hasMp4 ? `/api/video/${name}` : null,
+        createdAt,
       };
     })
     .filter((t): t is NonNullable<typeof t> => t !== null)
-    .sort((a, b) => b.name.localeCompare(a.name));
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   res.json(topics);
 });
 

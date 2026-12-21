@@ -687,6 +687,12 @@
           <button class="btn btn-sm btn-secondary" onclick="refreshYouTubeVideos()" title="Refresh video list">⟳</button>
         </div>
       </div>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:14px;">
+        <label style="font-size:12px; color:var(--muted); margin-bottom:0; min-width:70px;">Thumbnail:</label>
+        <input type="file" accept="image/*" id="youtubeThumbnailFile" style="flex:1;">
+        <img id="youtubeThumbnailPreview" style="width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--border); display:none;">
+        <p class="hint" style="margin:6px 0 0 78px;">PNG/JPEG, max 2 MB, 16:9</p>
+      </div>
       <div class="input-row" style="margin-bottom:14px;">
         <input type="text" id="youtubeTitle" placeholder="Video title" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
       </div>
@@ -791,6 +797,8 @@
   const btnYouTubeDisconnectHeader = document.getElementById('btnYouTubeDisconnectHeader');
   const youtubeHeaderStatus = document.getElementById('youtubeHeaderStatus');
   const youtubeVideoSelect = document.getElementById('youtubeVideoSelect');
+  const youtubeThumbnailFileInput = document.getElementById('youtubeThumbnailFile');
+  const youtubeThumbnailPreview = document.getElementById('youtubeThumbnailPreview');
   const youtubeTitle = document.getElementById('youtubeTitle');
   const youtubeDescription = document.getElementById('youtubeDescription');
   const youtubeTags = document.getElementById('youtubeTags');
@@ -818,6 +826,16 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
 
   // Wire up YouTube upload event listeners
   youtubeVideoSelect.onchange = onYouTubeVideoSelect;
+  youtubeThumbnailFileInput.onchange = (e) => {
+    youtubeThumbnailFile = e.target.files?.[0] || null;
+    const preview = youtubeThumbnailPreview;
+    if (youtubeThumbnailFile) {
+      preview.src = URL.createObjectURL(youtubeThumbnailFile);
+      preview.style.display = 'block';
+    } else {
+      preview.style.display = 'none';
+    }
+  };
   document.querySelectorAll('input[name="youtubePublishOption"]').forEach((el) => {
     el.onchange = toggleYouTubeSchedule;
   });
@@ -1322,6 +1340,8 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
 
   // ---------- YouTube Upload ----------
   let youtubeVideos = [];
+  let youtubeSelectedVideoId = '';
+  let youtubeThumbnailFile = null;
   let currentUploadId = null;
   let uploadProgressInterval = null;
 
@@ -1362,6 +1382,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       const video = youtubeVideos.find((v) => v.filePath === youtubeVideoSelect.value);
       if (video) {
         youtubeUploadFileName.textContent = video.name;
+        youtubeSelectedVideoId = video.videoId || '';
         try {
           const meta = await api(`/api/youtube/metadata/${video.slug}`);
           if (meta.title) {
@@ -1410,14 +1431,27 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     youtubeUploadPercent.textContent = '0%';
     youtubeUploadStatus.textContent = 'Starting upload…';
     try {
-      const res = await api('/api/youtube/upload', {
+      const formData = new FormData();
+      formData.append('videoPath', videoPath);
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('tags', tags);
+      formData.append('categoryId', '22');
+      formData.append('privacyStatus', 'private');
+      if (publishAt) formData.append('publishAt', publishAt);
+      formData.append('madeForKids', String(madeForKids));
+      if (youtubeThumbnailFile) formData.append('thumbnail', youtubeThumbnailFile);
+
+      const res = await fetch('/api/youtube/upload', {
         method: 'POST',
-        body: JSON.stringify({
-          videoPath, title, description, tags,
-          categoryId: '22', privacyStatus: 'private', publishAt, madeForKids,
-        }),
+        body: formData,
       });
-      currentUploadId = res.uploadId;
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      currentUploadId = data.uploadId;
       youtubeUploadStatus.textContent = 'Uploading…';
       if (uploadProgressInterval) clearInterval(uploadProgressInterval);
       uploadProgressInterval = setInterval(async () => {
@@ -1428,7 +1462,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
           if (progress.percent >= 100) {
             clearInterval(uploadProgressInterval);
             uploadProgressInterval = null;
-            youtubeUploadStatus.textContent = res.status === 'scheduled' ? 'Scheduled for publishing!' : 'Upload complete!';
+            youtubeUploadStatus.textContent = data.status === 'scheduled' ? 'Scheduled for publishing!' : 'Upload complete!';
             youtubeUploadStatus.style.color = 'var(--ok)';
             youtubeUploadBtn.disabled = false;
             youtubeScheduleBtn.disabled = false;

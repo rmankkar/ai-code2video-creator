@@ -23,6 +23,7 @@ config();
 
 import express from 'express';
 import cors from 'cors';
+import multer from 'multer';
 import {
   generateYouTubeAuthUrl,
   exchangeCodeForTokens,
@@ -32,14 +33,17 @@ import {
   uploadVideo,
   getUploadHistory,
   getUploadProgress,
+  setThumbnail,
 } from './services/youtube.js';
 import { spawn, ChildProcess } from 'child_process';
 import {
   createReadStream,
   existsSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'fs';
 import { basename, resolve } from 'path';
@@ -56,6 +60,13 @@ const PUBLIC_UI = resolve('ui');
 
 app.use(cors());
 app.use(express.json());
+
+// Multer config for thumbnail uploads (max 2 MB, stored in gitignored src/generated/thumbnails)
+mkdirSync(resolve('src/generated/thumbnails'), { recursive: true });
+const thumbnailUpload = multer({
+  dest: resolve('src/generated/thumbnails'),
+  limits: { fileSize: 15 * 1024 * 1024 },
+});
 
 // ---------------------------------------------------------------------------
 // SSE log streaming
@@ -305,6 +316,7 @@ app.get('/api/youtube/videos', (_req, res) => {
     if (!existsSync(OUT_ROOT)) {
       return res.json([]);
     }
+    const history = getUploadHistory();
     const videos = readdirSync(OUT_ROOT)
       .map((name) => {
         const dir = resolve(OUT_ROOT, name);
@@ -318,12 +330,23 @@ app.get('/api/youtube/videos', (_req, res) => {
         const mp4 = resolve(dir, `${name}.mp4`);
         if (!existsSync(mp4)) return null;
         const stats = statSync(mp4);
+        // Match to the most recent upload history entry for this video so we
+        // know its YouTube videoId (needed to set a thumbnail).
+        const historyEntry = history
+          .filter((h) => h.videoId)
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt || 0).getTime() -
+              new Date(a.createdAt || 0).getTime(),
+          )
+          .find((h) => h.title === name);
         return {
           name,
           slug: name,
           filePath: mp4,
           fileSize: stats.size,
           mp4Url: `/api/video/${name}`,
+          videoId: historyEntry?.videoId || '',
         };
       })
       .filter((v): v is NonNullable<typeof v> => v !== null)
@@ -366,7 +389,8 @@ app.get('/api/script/:slug', (_req, res) => {
   }
 });
 
-app.post('/api/youtube/upload', async (req, res) => {
+app.post('/api/youtube/upload', thumbnailUpload.single('thumbnail'), async (req, res) => {
+  let thumbnailPath: string | undefined;
   try {
     if (!isYouTubeConnected()) {
       return res.status(401).json({ error: 'YouTube not connected. Connect your account first.' });
@@ -380,16 +404,16 @@ app.post('/api/youtube/upload', async (req, res) => {
       categoryId,
       privacyStatus = 'private',
       publishAt,
-      madeForKids = false,
+      madeForKids,
     } = req.body as {
       videoPath?: string;
       title?: string;
       description?: string;
       tags?: string;
       categoryId?: string;
-      privacyStatus?: 'public' | 'private' | 'unlisted';
+      privacyStatus?: 'public' | 'private' | 'unlimited';
       publishAt?: string;
-      madeForKids?: boolean;
+      madeForKids?: string | boolean;
     };
 
     if (!videoPath || typeof videoPath !== 'string') {
@@ -406,6 +430,11 @@ app.post('/api/youtube/upload', async (req, res) => {
       return res.status(400).json({ error: 'Video path must be within the out/ directory' });
     }
 
+    const file = req.file as Express.Multer.File | undefined;
+    if (file) {
+      thumbnailPath = file.path;
+    }
+
     const result = await uploadVideo({
       videoPath: absPath,
       title,
@@ -414,15 +443,81 @@ app.post('/api/youtube/upload', async (req, res) => {
       categoryId,
       privacyStatus,
       publishAt,
-      madeForKids,
+      madeForKids: madeForKids === true || madeForKids === 'true',
     });
+
+    // Set custom thumbnail on the uploaded video if one was provided
+    if (thumbnailPath) {
+      try {
+        await setThumbnail({
+          videoId: result.videoId,
+          thumbnailPath,
+        });
+      } finally {
+        unlinkSync(thumbnailPath);
+      }
+    }
 
     res.json({ ok: true, ...result });
   } catch (error) {
+    if (thumbnailPath) {
+      try {
+        unlinkSync(thumbnailPath);
+      } catch {
+        // ignore cleanup errors
+      }
+    }
     const msg = error instanceof Error ? error.message : 'Upload failed';
     res.status(500).json({ error: msg });
   }
 });
+
+// Thumbnail upload (browse a local image file, set as YouTube video thumbnail)
+app.post(
+  '/api/youtube/upload-thumbnail',
+  thumbnailUpload.single('thumbnail'),
+  async (req, res) => {
+    const file = req.file as Express.Multer.File | undefined;
+    const { videoId } = req.body as { videoId?: string };
+
+    if (!isYouTubeConnected()) {
+      return res
+        .status(401)
+        .json({ error: 'YouTube not connected. Connect your account first.' });
+    }
+    if (!videoId || typeof videoId !== 'string') {
+      return res.status(400).json({ error: 'videoId is required' });
+    }
+    if (!file) {
+      return res.status(400).json({ error: 'thumbnail file is required' });
+    }
+
+    try {
+      const result = await setThumbnail({
+        videoId,
+        thumbnailPath: file.path,
+      });
+
+      // Clean up the temp file now that it has been uploaded to YouTube
+      try {
+        unlinkSync(file.path);
+      } catch {
+        // ignore cleanup errors
+      }
+
+      res.json({ ok: true, ...result });
+    } catch (error) {
+      // Clean up the temp file on failure too
+      try {
+        unlinkSync(file.path);
+      } catch {
+        // ignore cleanup errors
+      }
+      const msg = error instanceof Error ? error.message : 'Thumbnail upload failed';
+      res.status(500).json({ error: msg });
+    }
+  },
+);
 
 app.get('/api/youtube/upload/:id', (_req, res) => {
   const { id } = _req.params;

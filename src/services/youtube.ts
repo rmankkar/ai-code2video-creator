@@ -15,6 +15,8 @@ import {
   YouTubeOAuthConfig,
   YouTubeConnectionStatus,
   YouTubeError,
+  YouTubeThumbnailRequest,
+  YouTubeThumbnailResult,
   YOUTUBE_SCOPES,
 } from '../types/youtube.js';
 
@@ -387,4 +389,71 @@ export async function uploadVideo(
     uploadProgressMap.delete(uploadId);
     throw error;
   }
+}
+
+// ============================================================================
+// Thumbnail Upload
+// ============================================================================
+
+/**
+ * Set a custom thumbnail for an uploaded YouTube video.
+ *
+ * Requires the video to already exist on YouTube (videoId from uploadVideo).
+ * Thumbnail must be JPEG or PNG, max 2 MB, max 1280x720, 16:9 aspect ratio.
+ *
+ * Throws if YouTube is not connected or the thumbnail file doesn't exist.
+ */
+function mimeTypeFromPath(thumbnailPath: string): string {
+  const ext = thumbnailPath.toLowerCase().split('.').pop() ?? '';
+  switch (ext) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'png':
+      return 'image/png';
+    case 'webp':
+      return 'image/webp';
+    case 'bmp':
+      return 'image/bmp';
+    case 'gif':
+      return 'image/gif';
+    default:
+      return 'application/octet-stream';
+  }
+}
+
+export async function setThumbnail(
+  request: YouTubeThumbnailRequest,
+): Promise<YouTubeThumbnailResult> {
+  const youtube = createYouTubeClient();
+  if (!youtube) {
+    throw new Error('YouTube not connected. Connect your YouTube account first.');
+  }
+
+  // Validate that the thumbnail file exists
+  let fileSize = 0;
+  try {
+    fileSize = statSync(request.thumbnailPath).size;
+  } catch {
+    throw new Error('Thumbnail file not found: ' + request.thumbnailPath);
+  }
+
+  // YouTube thumbnail max size is 2 MB
+  if (fileSize > 15 * 1024 * 1024) {
+    throw new Error('Thumbnail file too large. Max 2 MB allowed.');
+  }
+
+  const response: any = await (youtube.thumbnails.set as any)({
+    part: ['snippet'],
+    videoId: request.videoId,
+    media: {
+      mimeType: mimeTypeFromPath(request.thumbnailPath),
+      body: createReadStream(request.thumbnailPath),
+    },
+  });
+
+  return {
+    etag: response.data.etag!,
+    url: response.data.items?.[0]?.url,
+  };
 }

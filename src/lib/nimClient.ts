@@ -136,7 +136,7 @@ export class NIMClient {
             error: { message: `HTTP ${response.status}: ${response.statusText}`, type: 'http_error' }
           }));
 
-          const error: Error & { status?: number; type?: string } = new Error(`NIM API Error: ${errorData.error.message}`);
+          const error: Error & { status?: number; type?: string } = new Error(`NIM API Error: ${errorData.error?.message ?? `HTTP ${response.status}: ${response.statusText}`}`);
           error.status = response.status;
           error.type = errorData.error.type;
 
@@ -170,7 +170,7 @@ export class NIMClient {
         if (attempt < this.maxRetries) {
           const delay = this.calculateDelay(attempt);
           console.log(`⚠️  NIM request failed (attempt ${attempt + 1}/${this.maxRetries + 1}), retrying in ${Math.round(delay)}ms...`);
-          console.log(`   Error: ${lastError.message}`);
+          console.log(`   Error: ${lastError?.message ?? String(lastError ?? 'Unknown error')}`);
           await this.sleep(delay);
           continue;
         }

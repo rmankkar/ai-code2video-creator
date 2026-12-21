@@ -138,7 +138,7 @@ export async function generateMetadataWithRetry(
       return await generateMetadata(options);
     } catch (error) {
       lastError = error as Error;
-      console.warn(`⚠️  Metadata generation attempt ${attempt} failed: ${lastError.message}`);
+      console.warn(`⚠️  Metadata generation attempt ${attempt} failed: ${lastError?.message ?? String(lastError ?? 'Unknown error')}`);
       if (attempt < maxRetries) {
         await new Promise(r => setTimeout(r, 1000 * attempt));
       }

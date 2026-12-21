@@ -42,6 +42,18 @@ export interface YouTubeUploadResult {
   publishAt?: string;
 }
 
+/** YouTube thumbnail set request */
+export interface YouTubeThumbnailRequest {
+  videoId: string;
+  thumbnailPath: string;
+}
+
+/** YouTube thumbnail set result */
+export interface YouTubeThumbnailResult {
+  etag: string;
+  url?: string;
+}
+
 /** YouTube upload progress */
 export interface YouTubeUploadProgress {
   bytesSent: number;

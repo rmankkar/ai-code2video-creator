@@ -415,7 +415,7 @@ app.post('/api/youtube/upload', thumbnailUpload.single('thumbnail'), async (req,
       description?: string;
       tags?: string;
       categoryId?: string;
-      privacyStatus?: 'public' | 'private' | 'unlimited';
+      privacyStatus?: 'public' | 'private' | 'unlisted';
       publishAt?: string;
       madeForKids?: string | boolean;
     };
@@ -451,18 +451,21 @@ app.post('/api/youtube/upload', thumbnailUpload.single('thumbnail'), async (req,
     });
 
     // Set custom thumbnail on the uploaded video if one was provided
+    let thumbnailError: string | undefined;
     if (thumbnailPath) {
       try {
         await setThumbnail({
           videoId: result.videoId,
           thumbnailPath,
         });
+      } catch (err) {
+        thumbnailError = err instanceof Error ? err.message : 'Thumbnail set failed';
       } finally {
         unlinkSync(thumbnailPath);
       }
     }
 
-    res.json({ ok: true, ...result });
+    res.json({ ok: true, ...result, ...(thumbnailError ? { thumbnailWarning: thumbnailError } : {}) });
   } catch (error) {
     if (thumbnailPath) {
       try {

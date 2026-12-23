@@ -649,8 +649,6 @@
             <span class="dot" id="statusDot"></span>
             <span id="statusText">Idle</span>
           </div>
-          <div class="logs" id="logs"></div>
-          <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
         </div>
       </div>
     </div>
@@ -760,6 +758,15 @@
       </div>
       <div id="thumbnailHookLabel" style="margin-top:8px; font-size:12px; color:var(--muted); text-align:center;"></div>
     </div>
+  </div>
+
+  <!-- Logs: Console output for generation & YouTube upload (always visible at bottom) -->
+  <div class="card logs-card">
+    <div class="card-header">
+      <span class="card-title">Logs</span>
+      <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
+    </div>
+    <div class="logs" id="logs"></div>
   </div>
 
   <div class="toast-container" id="toastContainer"></div>
@@ -1423,6 +1430,21 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       }
       publishAt = new Date(scheduleTime).toISOString();
     }
+
+    // Client-side validation
+    if (!title) {
+      log('⚠️ Please enter a video title.', 'err');
+      youtubeUploadStatus.textContent = 'Upload failed: title is required';
+      youtubeUploadStatus.style.color = 'var(--danger)';
+      return;
+    }
+    if (title.length > 100) {
+      log('⚠️ Title is too long (max 100 characters).', 'err');
+      youtubeUploadStatus.textContent = 'Upload failed: title too long';
+      youtubeUploadStatus.style.color = 'var(--danger)';
+      return;
+    }
+
     youtubeUploadBtn.disabled = true;
     youtubeScheduleBtn.disabled = true;
     youtubeUploadProgress.style.display = 'block';
@@ -1430,6 +1452,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     youtubeUploadProgressBar.style.width = '0%';
     youtubeUploadPercent.textContent = '0%';
     youtubeUploadStatus.textContent = 'Starting upload…';
+    log('📤 Starting YouTube upload…', 'run');
     try {
       const formData = new FormData();
       formData.append('videoPath', videoPath);
@@ -1452,7 +1475,11 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       }
       const data = await res.json();
       currentUploadId = data.uploadId;
+      if (data.thumbnailWarning) {
+        log('⚠️ Video uploaded, but thumbnail could not be set: ' + data.thumbnailWarning, 'err');
+      }
       youtubeUploadStatus.textContent = 'Uploading…';
+      log('📤 Uploading to YouTube…', 'run');
       if (uploadProgressInterval) clearInterval(uploadProgressInterval);
       uploadProgressInterval = setInterval(async () => {
         try {
@@ -1464,6 +1491,11 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
             uploadProgressInterval = null;
             youtubeUploadStatus.textContent = data.status === 'scheduled' ? 'Scheduled for publishing!' : 'Upload complete!';
             youtubeUploadStatus.style.color = 'var(--ok)';
+            if (data.status === 'scheduled') {
+              log('⏰ YouTube video scheduled for publishing!', 'ok');
+            } else {
+              log('✅ YouTube upload complete!', 'ok');
+            }
             youtubeUploadBtn.disabled = false;
             youtubeScheduleBtn.disabled = false;
             loadYouTubeUploadHistory();

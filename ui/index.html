@@ -7,16 +7,16 @@
 <style>
   * { box-sizing: border-box; }
   :root {
-    --bg: #0f0f14;
-    --card: #1a1a24;
+    --bg: #0f1117;
+    --card: #161a23;
     --text: #f5f5f5;
-    --muted: #9494a6;
-    --accent: #7c6bff;
+    --muted: #8b92a5;
+    --accent: #7c6cff;
     --accent-hover: #9a8cff;
-    --ok: #22c55e;
+    --ok: #3ddc84;
     --warn: #f59e0b;
-    --danger: #ef4444;
-    --border: #2a2a3a;
+    --danger: #ef5350;
+    --border: rgba(255,255,255,0.06);
   }
   body {
     margin: 0;
@@ -38,56 +38,101 @@
     justify-content: space-between;
     margin-bottom: 24px;
     gap: 16px;
+    flex-wrap: wrap;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
   .logo {
-    width: 32px; height: 32px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #7c6bff, #22c55e);
-    display: grid; place-items: center;
-    font-weight: 800; font-size: 14px; color: #fff;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    box-shadow: 0 4px 14px rgba(124,108,255,0.45);
+    flex-shrink: 0;
   }
   .app-title {
-    font-size: 20px; font-weight: 700; letter-spacing: -0.5px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
   }
+  .app-title .accent {
+    color: var(--accent);
+  }
+  .header-center {
+    display: flex;
+    justify-content: center;
+    flex: 1;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .yoke {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .btn-ghost {
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 20px;
+    font-size: 14px; font-weight: 600;
+    color: var(--text);
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    transition: transform .05s, filter .2s, opacity .2s, border-color .2s;
+  }
+  .btn-ghost:active { transform: scale(0.97); }
+  .btn-ghost:not(:disabled):hover { border-color: var(--accent); background: rgba(124,108,255,0.1); }
+  .btn-ghost:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* ---------- Nav Tabs ---------- */
   .nav-tabs {
     display: flex; gap: 8px;
   }
   .tab-btn {
     height: 40px;
-    border: none;
-    border-radius: 8px;
-    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 20px;
     font-size: 14px; font-weight: 600;
     color: var(--muted);
     background: transparent;
     cursor: pointer;
     outline: none;
+    transition: all .2s;
   }
   .tab-btn.active {
-    color: #fff;
-    background: var(--card);
-    border: 1px solid var(--border);
+    color: #fff; background: var(--accent); border-color: var(--accent);
   }
-  .tab-btn:hover:not(.active) { color: #fff; }
-
-  .yoke {
-    display: flex; align-items: center; gap: 10px;
-    font-size: 12px; color: var(--muted);
-  }
+  .tab-btn:hover:not(.active) { color: #fff; border-color: var(--accent); }
 
   /* ---------- Views ---------- */
   .view { display: none; }
   .view.active { display: block; }
 
-  /* ---------- Create layout (60/40) ---------- */
-  .create-grid {
+  /* ---------- Create layout (68/32) ---------- */
+  .create-layout {
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: 68% 32%;
     gap: 24px;
     align-items: start;
   }
-  @media (max-width: 900px) {
-    .create-grid { grid-template-columns: 1fr; }
+  @media (max-width: 1000px) {
+    .create-layout { grid-template-columns: 1fr; }
   }
 
   /* ---------- Source tabs ---------- */
@@ -211,6 +256,13 @@
   .log-line.err { color: var(--danger); }
 
   /* ---------- Trending ---------- */
+  .trend-toolbar {
+    display: flex; gap: 10px; margin-bottom: 12px;
+    align-items: center;
+  }
+  .trend-toolbar input[type="text"] {
+    flex: 1;
+  }
   .trend-row {
     display: flex;
     align-items: center; justify-content: space-between;
@@ -220,10 +272,68 @@
   }
   .trend-row:hover { border-color: var(--accent); }
   .trend-row.selected { border-color: var(--accent); background: #1e1e2e; }
-  .trend-name { font-weight: 600; font-size: 14px; color: var(--text); }
-  .trend-meta { font-size: 11px; color: var(--muted); }
+  .trend-content {
+    display: flex; flex-direction: column; gap: 2px;
+    min-width: 0;
+  }
+  .trend-name {
+    font-weight: 600; font-size: 13px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .trend-meta {
+    font-size: 11px; color: var(--muted);
+    display: flex; gap: 8px; align-items: center;
+  }
+  .trend-domain {
+    color: var(--accent-hover);
+    text-decoration: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .trend-domain:hover { text-decoration: underline; }
+  .trend-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px;
+    border-radius: 6px; text-transform: uppercase;
+    color: var(--muted); border: 1px solid var(--border);
+    margin-left: 8px;
+  }
+  .trend-badge.used { background: rgba(139,146,165,0.15); color: var(--muted); border-color: var(--border); }
+  .trend-actions {
+    display: flex; gap: 6px;
+    margin-left: 10px;
+  }
 
   .trending-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+
+  /* ---------- Summary Chips ---------- */
+  .chips-row {
+    display: flex; gap: 10px; margin: 16px 0; flex-wrap: wrap;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(124,108,255,0.1);
+    border: 1px solid rgba(124,108,255,0.2);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px; color: var(--text);
+    font-weight: 600;
+  }
+  .chip span { color: var(--accent-hover); }
+
+  /* ---------- Title Validation ---------- */
+  .title-validation {
+    font-size: 12px; color: var(--danger);
+    margin-top: 6px; display: none;
+  }
+
+  /* ---------- Logs ---------- */
+  .logs-card {
+    margin-top: 24px;
+  }
+  .logs {
+    height: 220px;
+    overflow-y: auto;
+    margin-top: 12px;
+  }
 
   /* ---------- Library ---------- */
   .library-filters {
@@ -314,24 +424,16 @@
   /* ---------- Template selector ---------- */
   .theme-selector {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 10px;
     margin-bottom: 16px;
-    max-height: 420px;
-    overflow-y: auto;
-    padding-bottom: 0;
-    scrollbar-width: thin;
+    /* No dedicated scroll area — let card grow naturally */
   }
-  .theme-selector::-webkit-scrollbar {
-    width: 6px;
+  @media (max-width: 768px) {
+    .theme-selector { grid-template-columns: repeat(3, 1fr); }
   }
-  .theme-selector::-webkit-scrollbar-track {
-    background: #16161e;
-    border-radius: 3px;
-  }
-  .theme-selector::-webkit-scrollbar-thumb {
-    background: #3a3a4a;
-    border-radius: 3px;
+  @media (max-width: 520px) {
+    .theme-selector { grid-template-columns: repeat(2, 1fr); }
   }
   .theme-option {
     display: flex;
@@ -346,19 +448,25 @@
     cursor: pointer;
     transition: border-color .2s, transform .1s, box-shadow .2s;
   }
-  @media (max-width: 640px) {
-    .theme-selector {
-      grid-template-columns: repeat(2, 1fr);
-      max-height: 300px;
-    }
-  }
   .theme-option:hover {
     border-color: var(--accent);
     transform: translateY(-2px);
   }
   .theme-option.selected {
     border-color: var(--accent);
-    box-shadow: 0 0 0 4px rgba(124,107,255,0.2);
+    box-shadow: 0 0 0 4px rgba(124,108,255,0.2);
+    position: relative;
+  }
+  .theme-option.selected::after {
+    content: "✓";
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
   }
   .theme-preview {
     width: 100%;
@@ -455,15 +563,21 @@
 <body>
 <div class="container">
   <header>
-    <div class="logo">▶</div>
-    <div class="app-title">AI Video Generator</div>
-    <nav class="nav-tabs">
-      <button class="tab-btn active" id="tabCreate" onclick="showView('Create')">Create</button>
-      <button class="tab-btn" id="tabLibrary" onclick="showView('Library')">Library <span id="libraryCount">(0)</span></button>
-    </nav>
-    <div class="yoke">
-      <span id="youtubeHeaderStatus" style="color:var(--muted);">Checking…</span>
-      <span id="youtubeStatus" style="display:none;"></span>
+    <div class="header-left">
+      <div class="logo">▶</div>
+      <div class="app-title">AI <span class="accent">Video</span> Generator</div>
+    </div>
+    <div class="header-center">
+      <nav class="nav-tabs">
+        <button class="tab-btn active" id="tabCreate" onclick="showView('Create')">Create</button>
+        <button class="tab-btn" id="tabLibrary" onclick="showView('Library')">Library <span id="libraryCount">(0)</span></button>
+      </nav>
+    </div>
+    <div class="header-right">
+      <div class="yoke">
+        <span class="dot" id="youtubeHeaderDot"></span>
+        <span id="youtubeHeaderStatus" style="color:var(--muted);">Checking…</span>
+      </div>
       <button class="btn btn-sm btn-primary" id="btnYouTubeConnect" onclick="connectYouTube()" style="display:none;">Connect YouTube</button>
       <button class="btn btn-sm btn-primary" id="btnYouTubeConnectHeader" onclick="connectYouTube()" style="display:none;">Connect YouTube</button>
       <button class="btn btn-sm btn-danger" id="btnYouTubeDisconnect" onclick="disconnectYouTube()" style="display:none;">Disconnect</button>
@@ -473,12 +587,13 @@
 
   <!-- ============ CREATE VIEW ============ -->
   <div id="viewCreate" class="view active">
-    <div class="create-grid">
-      <!-- LEFT COLUMN: Choose a source -->
+    <div class="create-layout">
+      <!-- LEFT WORKSPACE ~68% -->
       <div class="create-left">
+        <!-- Step 1: TOPIC -->
         <div class="card">
           <div class="card-header">
-            <span class="card-title">1. CHOOSE A SOURCE</span>
+            <span class="card-title">1. TOPIC</span>
           </div>
           <div class="source-tabs">
             <button class="source-tab active" id="srcTrending" onclick="showSource('Trending')">Trending</button>
@@ -486,116 +601,9 @@
             <button class="source-tab" id="srcImport" onclick="showSource('Import')">Import</button>
           </div>
 
-          <!-- Template selector -->
-          <div style="margin-bottom:16px;">
-            <div class="import-section-title">2. CHOOSE A TEMPLATE</div>
-            <div class="theme-selector" id="themeSelector">
-              <!-- PixelPulse theme -->
-              <div class="theme-option selected" id="theme-option-pixelpulse" onclick="selectTheme('pixelpulse', this)">
-                <div class="theme-preview" style="background: #070816;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#9B7BFF; border-radius:2px;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#5CEBFF; border-radius:2px;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#9B7BFF,#5CEBFF); transform:translateX(-50%);"></div>
-                  <div style="position:absolute; bottom:6px; left:6px; right:6px; height:1px; background:rgba(166,169,197,0.2);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#F7F7FF; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">PixelPulse</div>
-                <div class="theme-desc">Dark tech • violet/cyan</div>
-              </div>
-              <!-- Neon Noir theme -->
-              <div class="theme-option" id="theme-option-neon-noir" onclick="selectTheme('neon-noir', this)">
-                <div class="theme-preview" style="background: #050505;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#ff00ff; border-radius:2px; box-shadow:0 0 8px #ff00ff;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#00ffff; border-radius:2px; box-shadow:0 0 8px #00ffff;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#ff00ff,#00ffff); transform:translateX(-50%); box-shadow:0 0 8px #ff00ff;"></div>
-                  <div style="position:absolute; bottom:6px; left:6px; right:6px; height:1px; background:rgba(255,0,255,0.2);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Neon Noir</div>
-                <div class="theme-desc">High-contrast • magenta/cyan neon</div>
-              </div>
-              <!-- Synthwave theme -->
-              <div class="theme-option" id="theme-option-synthwave" onclick="selectTheme('synthwave', this)">
-                <div class="theme-preview" style="background: linear-gradient(135deg, #0b0d17 0%, #3a0ca3 100%);">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#ff00ff; border-radius:2px;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#00ffff; border-radius:2px;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#ff00ff,#00ffff); transform:translateX(-50%);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">RETRO 80S</div>
-                </div>
-                <div class="theme-name">Synthwave</div>
-                <div class="theme-desc">Retro 80s • pink/cyan neon</div>
-              </div>
-              <!-- Glitch Matrix theme -->
-              <div class="theme-option" id="theme-option-glitch-matrix" onclick="selectTheme('glitch-matrix', this)">
-                <div class="theme-preview" style="background: #050505;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#00ff00; border-radius:2px; box-shadow:0 0 8px #00ff00;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:#00ff00; transform:translateX(-50%); box-shadow:0 0 8px #00ff00;"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#00ff00; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Glitch Matrix</div>
-                <div class="theme-desc">Terminal • green matrix glow</div>
-              </div>
-              <!-- Aurora Glass theme -->
-              <div class="theme-option" id="theme-option-aurora-glass" onclick="selectTheme('aurora-glass', this)">
-                <div class="theme-preview" style="background: #0f172a;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#00d4ff; border-radius:2px;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#7c3aed; border-radius:2px;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#00d4ff,#7c3aed); transform:translateX(-50%);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#f8fafc; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Aurora Glass</div>
-                <div class="theme-desc">Glassmorphism • aurora glows</div>
-              </div>
-              <!-- Blueprint theme -->
-              <div class="theme-option" id="theme-option-blueprint" onclick="selectTheme('blueprint', this)">
-                <div class="theme-preview" style="background: #1e3a5f;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#3b82f6; border-radius:2px;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#93c5fd; border-radius:2px;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:#3b82f6; transform:translateX(-50%);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#f0f9ff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Blueprint</div>
-                <div class="theme-desc">Technical • blueprint grid</div>
-              </div>
-              <!-- Cyber HUD theme -->
-              <div class="theme-option" id="theme-option-cyber-hud" onclick="selectTheme('cyber-hud', this)">
-                <div class="theme-preview" style="background: #020617;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#22d3ee; border-radius:2px; box-shadow:0 0 8px #22d3ee;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#f472b6; border-radius:2px; box-shadow:0 0 8px #f472b6;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#22d3ee,#f472b6); transform:translateX(-50%);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Cyber HUD</div>
-                <div class="theme-desc">Cockpit • cyan/pink HUD</div>
-              </div>
-              <!-- Pop Burst theme -->
-              <div class="theme-option" id="theme-option-pop-burst" onclick="selectTheme('pop-burst', this)">
-                <div class="theme-preview" style="background: #0f0f0f;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#ff006e; border-radius:2px; box-shadow:0 0 8px #ff006e;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#fb5607; border-radius:2px; box-shadow:0 0 8px #fb5607;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#ff006e,#fb5607); transform:translateX(-50%);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Pop Burst</div>
-                <div class="theme-desc">High-energy • pop-art halftone</div>
-              </div>
-              <!-- Paper Minimal theme -->
-              <div class="theme-option" id="theme-option-paper-minimal" onclick="selectTheme('paper-minimal', this)">
-                <div class="theme-preview" style="background: #fafaf9;">
-                  <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#111827; border-radius:2px;"></div>
-                  <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#6b7280; border-radius:2px;"></div>
-                  <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:#111827; transform:translateX(-50%);"></div>
-                  <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#111827; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
-                </div>
-                <div class="theme-name">Paper Minimal</div>
-                <div class="theme-desc">Clean • cream background</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Trending panel -->
+          <!-- Trending Panel -->
           <div class="source-panel active" id="panelTrending">
-            <div class="input-row" style="margin-bottom:12px;">
+            <div class="trend-toolbar">
               <input type="text" id="trendSearch" placeholder="Search trends…" oninput="filterTrends()">
               <button class="btn btn-sm btn-secondary" id="btnFetchTrends" onclick="fetchTrends()">Fetch Trends</button>
             </div>
@@ -603,14 +611,14 @@
             <div class="trending-list" id="trendingTopics"></div>
           </div>
 
-          <!-- Custom panel -->
+          <!-- Custom Panel -->
           <div class="source-panel hidden" id="panelCustom">
             <div class="input-row">
               <input type="text" id="topic" placeholder="Enter a topic (e.g. AI in Gaming)" autocomplete="off">
             </div>
           </div>
 
-          <!-- Import panel -->
+          <!-- Import Panel -->
           <div class="source-panel hidden" id="panelImport">
             <textarea id="scriptInput" rows="10" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px;" placeholder="Paste script JSON here..."></textarea>
             <div class="input-row" style="margin-bottom:8px;">
@@ -626,29 +634,159 @@
             </div>
           </div>
         </div>
+
+        <!-- Step 2: STYLE -->
+        <div class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <span class="card-title">2. STYLE</span>
+          </div>
+          <div class="theme-selector" id="themeSelector">
+            <!-- PixelPulse theme -->
+            <div class="theme-option selected" id="theme-option-pixelpulse" onclick="selectTheme('pixelpulse', this)">
+              <div class="theme-preview" style="background: #070816;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#9B7BFF; border-radius:2px;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#5CEBFF; border-radius:2px;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#9B7BFF,#5CEBFF); transform:translateX(-50%);"></div>
+                <div style="position:absolute; bottom:6px; left:6px; right:6px; height:1px; background:rgba(166,169,197,0.2);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#F7F7FF; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">PixelPulse</div>
+              <div class="theme-desc">Dark tech • violet/cyan</div>
+            </div>
+            <!-- Neon Noir theme -->
+            <div class="theme-option" id="theme-option-neon-noir" onclick="selectTheme('neon-noir', this)">
+              <div class="theme-preview" style="background: #050505;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#ff00ff; border-radius:2px; box-shadow:0 0 8px #ff00ff;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#00ffff; border-radius:2px; box-shadow:0 0 8px #00ffff;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#ff00ff,#00ffff); transform:translateX(-50%); box-shadow:0 0 8px #ff00ff;"></div>
+                <div style="position:absolute; bottom:6px; left:6px; right:6px; height:1px; background:rgba(255,0,255,0.2);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Neon Noir</div>
+              <div class="theme-desc">High-contrast • magenta/cyan neon</div>
+            </div>
+            <!-- Synthwave theme -->
+            <div class="theme-option" id="theme-option-synthwave" onclick="selectTheme('synthwave', this)">
+              <div class="theme-preview" style="background: linear-gradient(135deg, #0b0d17 0%, #3a0ca3 100%);">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#ff00ff; border-radius:2px;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#00ffff; border-radius:2px;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#ff00ff,#00ffff); transform:translateX(-50%);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">RETRO 80S</div>
+              </div>
+              <div class="theme-name">Synthwave</div>
+              <div class="theme-desc">Retro 80s • pink/cyan neon</div>
+            </div>
+            <!-- Glitch Matrix theme -->
+            <div class="theme-option" id="theme-option-glitch-matrix" onclick="selectTheme('glitch-matrix', this)">
+              <div class="theme-preview" style="background: #050505;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#00ff00; border-radius:2px; box-shadow:0 0 8px #00ff00;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:#00ff00; transform:translateX(-50%); box-shadow:0 0 8px #00ff00;"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#00ff00; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Glitch Matrix</div>
+              <div class="theme-desc">Terminal • green matrix glow</div>
+            </div>
+            <!-- Aurora Glass theme -->
+            <div class="theme-option" id="theme-option-aurora-glass" onclick="selectTheme('aurora-glass', this)">
+              <div class="theme-preview" style="background: #0f172a;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#00d4ff; border-radius:2px;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#7c3aed; border-radius:2px;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#00d4ff,#7c3aed); transform:translateX(-50%);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#f8fafc; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Aurora Glass</div>
+              <div class="theme-desc">Glassmorphism • aurora glows</div>
+            </div>
+            <!-- Blueprint theme -->
+            <div class="theme-option" id="theme-option-blueprint" onclick="selectTheme('blueprint', this)">
+              <div class="theme-preview" style="background: #1e3a5f;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#3b82f6; border-radius:2px;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#93c5fd; border-radius:2px;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:#3b82f6; transform:translateX(-50%);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#f0f9ff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Blueprint</div>
+              <div class="theme-desc">Technical • blueprint grid</div>
+            </div>
+            <!-- Cyber HUD theme -->
+            <div class="theme-option" id="theme-option-cyber-hud" onclick="selectTheme('cyber-hud', this)">
+              <div class="theme-preview" style="background: #020617;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#22d3ee; border-radius:2px; box-shadow:0 0 8px #22d3ee;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#f472b6; border-radius:2px; box-shadow:0 0 8px #f472b6;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#22d3ee,#f472b6); transform:translateX(-50%);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Cyber HUD</div>
+              <div class="theme-desc">Cockpit • cyan/pink HUD</div>
+            </div>
+            <!-- Pop Burst theme -->
+            <div class="theme-option" id="theme-option-pop-burst" onclick="selectTheme('pop-burst', this)">
+              <div class="theme-preview" style="background: #0f0f0f;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#ff006e; border-radius:2px; box-shadow:0 0 8px #ff006e;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#fb5607; border-radius:2px; box-shadow:0 0 8px #fb5607;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:linear-gradient(90deg,#ff006e,#fb5607); transform:translateX(-50%);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#ffffff; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Pop Burst</div>
+              <div class="theme-desc">High-energy • pop-art halftone</div>
+            </div>
+            <!-- Paper Minimal theme -->
+            <div class="theme-option" id="theme-option-paper-minimal" onclick="selectTheme('paper-minimal', this)">
+              <div class="theme-preview" style="background: #fafaf9;">
+                <div style="position:absolute; top:6px; left:6px; width:4px; height:24px; background:#111827; border-radius:2px;"></div>
+                <div style="position:absolute; top:6px; right:6px; width:4px; height:24px; background:#6b7280; border-radius:2px;"></div>
+                <div style="position:absolute; bottom:6px; left:50%; width:30px; height:2px; background:#111827; transform:translateX(-50%);"></div>
+                <div style="margin-bottom:6px; font-size:9px; font-weight:700; letter-spacing:1px; color:#111827; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">AI IN GAMING</div>
+              </div>
+              <div class="theme-name">Paper Minimal</div>
+              <div class="theme-desc">Clean • cream background</div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- RIGHT COLUMN: Generate (sticky) -->
+      <!-- RIGHT GENERATE PANEL ~32% -->
       <div class="create-right">
         <div class="card generate-card">
           <div class="card-header">
-            <span class="card-title">2. GENERATE</span>
+            <span class="card-title">Generate</span>
           </div>
-          <div class="selected-topic">Selected: <span id="selectedTopicDisplay">—</span></div>
+
+          <!-- Video Title -->
+          <div class="input-row">
+            <input type="text" id="videoTitle" placeholder="Video title">
+            <div class="title-validation" id="titleValidation">Title is required</div>
+          </div>
+
+          <!-- Summary Chips -->
+          <div class="chips-row">
+            <span class="chip">Style: <span id="chipStyle">—</span></span>
+            <span class="chip">Source: <span id="chipSource">—</span></span>
+          </div>
+          <div class="selected-topic" style="margin:12px 0; font-size:13px; color:var(--muted);">
+            Selected: <span id="selectedTopicDisplay">—</span>
+          </div>
+
+          <!-- Thumbnail Option -->
           <label style="display:flex; align-items:center; gap:8px; margin:12px 0; font-size:13px; color:var(--muted); cursor:pointer;">
             <input type="checkbox" id="overlayHook" style="accent-color:var(--accent);">
             <span>Overlay hook text on thumbnail</span>
           </label>
+
+          <!-- Generation Buttons -->
           <div class="btn-group vertical">
             <button class="btn btn-primary" id="btnAll" onclick="run('all')">Generate All</button>
             <button class="btn btn-secondary" id="btnVideo" onclick="run('video')">Generate Video (MP4)</button>
             <button class="btn btn-secondary" id="btnThumbnail" onclick="run('thumbnail')">Generate Thumbnail</button>
-            <button class="btn btn-danger" id="btnStop" onclick="stopGeneration()" disabled>Stop</button>
+            <button class="btn btn-sm btn-danger" id="btnStop" onclick="stopGeneration()" disabled>Stop</button>
           </div>
+
+          <!-- Status -->
           <div class="status" id="generateStatus">
             <span class="dot" id="statusDot"></span>
             <span id="statusText">Idle</span>
           </div>
+
         </div>
       </div>
     </div>
@@ -760,11 +898,11 @@
     </div>
   </div>
 
-  <!-- Logs: Console output for generation & YouTube upload (always visible at bottom) -->
+  <!-- Logs (visible on both Create and Library tabs) -->
   <div class="card logs-card">
     <div class="card-header">
       <span class="card-title">Logs</span>
-      <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
+      <button class="btn btn-sm btn-secondary" onclick="clearLogs()">Clear</button>
     </div>
     <div class="logs" id="logs"></div>
   </div>
@@ -821,6 +959,20 @@
   const youtubeUploadStatus = document.getElementById('youtubeUploadStatus');
   const youtubeHistoryList = document.getElementById('youtubeHistoryList');
 
+  // Generate panel element refs
+  const videoTitle = document.getElementById('videoTitle');
+  const chipStyle = document.getElementById('chipStyle');
+  const chipSource = document.getElementById('chipSource');
+  const titleValidation = document.getElementById('titleValidation');
+
+  // Track manual title edits
+  videoTitle.oninput = () => { titleManuallyEdited = true; };
+  topicInput.oninput = () => {
+    if (!titleManuallyEdited && videoTitle) {
+      videoTitle.value = topicInput.value.trim();
+    }
+  };
+
   // Import script (JSON) element refs
   const scriptInput = document.getElementById('scriptInput');
   const importTopic = document.getElementById('importTopic');
@@ -852,6 +1004,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
   let lastGeneratedTopic = '';
   let allTopics = [];
   let currentFilter = 'all';
+  let titleManuallyEdited = false;
 
   // ---------- View switching ----------
   function showView(name) {
@@ -870,6 +1023,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     document.querySelectorAll('.source-panel').forEach(p => p.classList.remove('active'));
     document.getElementById('src' + name).classList.add('active');
     document.getElementById('panel' + name).classList.add('active');
+    if (chipSource) chipSource.textContent = name;
   }
 
   // ---------- Logging ----------
@@ -880,7 +1034,9 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     logsEl.appendChild(line);
     logsEl.scrollTop = logsEl.scrollHeight;
   }
-  function clearLogs() { logsEl.innerHTML = ''; }
+  function clearLogs() {
+    logsEl.innerHTML = '';
+  }
 
   function setRunning(running, topic, kind) {
     statusDot.className = 'dot ' + (running ? 'running' : '');
@@ -899,6 +1055,10 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     lastGeneratedTopic = topic;
     topicInput.value = topic;
     selectedTopicDisplay.textContent = topic || '—';
+    // Auto-populate video title only if user hasn't manually edited it
+    if (videoTitle && !titleManuallyEdited) {
+      videoTitle.value = topic || '';
+    }
   }
 
   // ---------- API ----------
@@ -915,7 +1075,18 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
   }
 
   async function run(kind) {
-    let topic = topicInput.value.trim();
+    // Use video title as primary source, fall back to custom topic input
+    let topic = videoTitle.value.trim() || topicInput.value.trim();
+
+    // Inline validation for Generate All
+    if (kind === 'all' && !topic) {
+      titleValidation.style.display = 'block';
+      videoTitle.focus();
+      log('⚠️ Please enter a video title.', 'err');
+      return;
+    }
+    titleValidation.style.display = 'none';
+
     if (!topic) {
       if (kind === 'thumbnail' && lastGeneratedTopic) {
         topic = lastGeneratedTopic;
@@ -1042,6 +1213,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       }
     }
     log(`ℹ️ Selected trend: "${topic.title}"`, 'run');
+    if (chipSource) chipSource.textContent = 'Trending';
   }
 
   async function stopGeneration() {
@@ -1083,6 +1255,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     localStorage.setItem('pp-theme', themeId);
     document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('selected'));
     el.classList.add('selected');
+    if (chipStyle) chipStyle.textContent = themeId;
     log(`ℹ️ Theme selected: "${themeId}"`, 'run');
   }
 
@@ -1313,6 +1486,10 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       const connected = status.connected;
       youtubeHeaderStatus.textContent = connected ? `Connected${status.channelTitle ? ` as "${status.channelTitle}"` : ''}` : 'Not connected';
       youtubeHeaderStatus.style.color = connected ? 'var(--ok)' : 'var(--muted)';
+      const dot = document.getElementById('youtubeHeaderDot');
+      if (dot) {
+        dot.className = 'dot ' + (connected ? 'ok' : '');
+      }
       btnYouTubeConnectHeader.style.display = connected ? 'none' : 'inline-block';
       btnYouTubeDisconnectHeader.style.display = connected ? 'inline-block' : 'none';
       document.getElementById('youtubeUploadCard').style.display = connected ? 'block' : 'none';
@@ -1323,6 +1500,8 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     } catch (e) {
       youtubeHeaderStatus.textContent = 'Failed to check YouTube connection';
       youtubeHeaderStatus.style.color = 'var(--danger)';
+      const dot = document.getElementById('youtubeHeaderDot');
+      if (dot) dot.className = 'dot';
     }
   }
 

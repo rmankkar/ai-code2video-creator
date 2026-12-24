@@ -1659,27 +1659,64 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       }
       youtubeUploadStatus.textContent = 'Uploading…';
       log('📤 Uploading to YouTube…', 'run');
+
+      // Mark upload as complete — reused by success path, stall path, and error path.
+      function finalizeYouTubeUpload() {
+        clearInterval(uploadProgressInterval);
+        uploadProgressInterval = null;
+        youtubeUploadStatus.textContent = data.status === 'scheduled' ? 'Scheduled for publishing!' : 'Upload complete!';
+        youtubeUploadStatus.style.color = 'var(--ok)';
+        if (data.status === 'scheduled') {
+          log('⏰ YouTube video scheduled for publishing!', 'ok');
+        } else {
+          log('✅ YouTube upload complete!', 'ok');
+        }
+        youtubeUploadBtn.disabled = false;
+        youtubeScheduleBtn.disabled = false;
+        loadYouTubeUploadHistory();
+      }
+
       if (uploadProgressInterval) clearInterval(uploadProgressInterval);
+      let pollCount = 0;
+      const maxPolls = 300; // ~5 min at 1s intervals
+      let lastPercent = -1;
+      let stallCount = 0;
+      const maxStalls = 15; // stop if no progress change for 15 polls
+
       uploadProgressInterval = setInterval(async () => {
+        pollCount++;
+        if (pollCount > maxPolls) {
+          clearInterval(uploadProgressInterval);
+          uploadProgressInterval = null;
+          youtubeUploadStatus.textContent = 'Upload timed out.';
+          youtubeUploadStatus.style.color = 'var(--danger)';
+          log('❌ YouTube upload timed out.', 'err');
+          youtubeUploadBtn.disabled = false;
+          youtubeScheduleBtn.disabled = false;
+          return;
+        }
         try {
           const progress = await api(`/api/youtube/upload/${currentUploadId}`);
-          youtubeUploadProgressBar.style.width = `${progress.percent}%`;
-          youtubeUploadPercent.textContent = `${progress.percent}%`;
-          if (progress.percent >= 100) {
-            clearInterval(uploadProgressInterval);
-            uploadProgressInterval = null;
-            youtubeUploadStatus.textContent = data.status === 'scheduled' ? 'Scheduled for publishing!' : 'Upload complete!';
-            youtubeUploadStatus.style.color = 'var(--ok)';
-            if (data.status === 'scheduled') {
-              log('⏰ YouTube video scheduled for publishing!', 'ok');
-            } else {
-              log('✅ YouTube upload complete!', 'ok');
-            }
-            youtubeUploadBtn.disabled = false;
-            youtubeScheduleBtn.disabled = false;
-            loadYouTubeUploadHistory();
+          const percent = progress.percent || 0;
+          youtubeUploadProgressBar.style.width = `${percent}%`;
+          youtubeUploadPercent.textContent = `${percent}%`;
+          if (percent >= 100) {
+            finalizeYouTubeUpload();
+            return;
           }
-        } catch {}
+          if (percent === lastPercent) {
+            stallCount++;
+            if (stallCount >= maxStalls) {
+              finalizeYouTubeUpload();
+              return;
+            }
+          } else {
+            stallCount = 0;
+            lastPercent = percent;
+          }
+        } catch (err) {
+          finalizeYouTubeUpload();
+        }
       }, 1000);
     } catch (e) {
       youtubeUploadBtn.disabled = false;

@@ -453,13 +453,22 @@ app.post('/api/youtube/upload', thumbnailUpload.single('thumbnail'), async (req,
     // Set custom thumbnail on the uploaded video if one was provided
     let thumbnailError: string | undefined;
     if (thumbnailPath) {
+      const msgStart = `[YouTube Thumbnail] Starting thumbnail upload for video ${result.videoId}, file=${thumbnailPath}`;
+      console.log(msgStart);
+      broadcast(msgStart);
       try {
         await setThumbnail({
           videoId: result.videoId,
           thumbnailPath,
         });
+        const msgDone = `[YouTube Thumbnail] Thumbnail upload FINISHED successfully for video ${result.videoId}`;
+        console.log(msgDone);
+        broadcast(msgDone);
       } catch (err) {
         thumbnailError = err instanceof Error ? err.message : 'Thumbnail set failed';
+        const msgFail = `[YouTube Thumbnail] Thumbnail upload FAILED for video ${result.videoId}: ${thumbnailError}`;
+        console.log(msgFail);
+        broadcast(msgFail);
       } finally {
         unlinkSync(thumbnailPath);
       }

@@ -422,9 +422,48 @@ function mimeTypeFromPath(thumbnailPath: string): string {
   }
 }
 
+/**
+ * Wait for a YouTube video to finish processing and be ready for custom thumbnails.
+ * YouTube rejects thumbnails.set until status.uploadStatus === 'uploaded'.
+ */
+async function waitForYouTubeVideoReady(
+  youtube: any,
+  videoId: string,
+  maxWaitMs = 120000, // 2 minutes
+  pollIntervalMs = 5000, // 5 seconds
+): Promise<void> {
+  const startTime = Date.now();
+  let pollCount = 0;
+  console.log(`[YouTube Thumbnail] Waiting for video ${videoId} to be ready for thumbnails (max ${maxWaitMs / 1000}s)...`);
+  while (Date.now() - startTime < maxWaitMs) {
+    pollCount++;
+    try {
+      const response = await youtube.videos.list({
+        part: ['status'],
+        id: [videoId],
+      });
+      const item = response.data.items?.[0];
+      const status = item?.status?.uploadStatus ?? 'unknown';
+      console.log(`[YouTube Thumbnail] Poll #${pollCount}: video ${videoId} uploadStatus = ${status}`);
+      if (status === 'uploaded') {
+        console.log(`[YouTube Thumbnail] Video ${videoId} is ready for thumbnails after ${pollCount} polls`);
+        return; // Video is ready for thumbnails
+      }
+      // Still processing — keep polling
+    } catch (err) {
+      console.log(`[YouTube Thumbnail] Poll #${pollCount}: error checking video status: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+  }
+  console.log(`[YouTube Thumbnail] Video ${videoId} did not become ready within ${maxWaitMs / 1000}s after ${pollCount} polls`);
+  throw new Error(`Video ${videoId} did not become ready for thumbnail within ${maxWaitMs / 1000}s`);
+}
+
 export async function setThumbnail(
   request: YouTubeThumbnailRequest,
 ): Promise<YouTubeThumbnailResult> {
+  console.log(`[YouTube Thumbnail] setThumbnail START: videoId=${request.videoId}, file=${request.thumbnailPath}`);
+
   const youtube = createYouTubeClient();
   if (!youtube) {
     throw new Error('YouTube not connected. Connect your YouTube account first.');
@@ -437,11 +476,18 @@ export async function setThumbnail(
   } catch {
     throw new Error('Thumbnail file not found: ' + request.thumbnailPath);
   }
+  console.log(`[YouTube Thumbnail] File ${request.thumbnailPath} exists, size=${fileSize} bytes`);
 
   // YouTube thumbnail max size is 2 MB
   if (fileSize > 15 * 1024 * 1024) {
-    throw new Error('Thumbnail file too large. Max 2 MB allowed.');
+    throw new Error('Thumbnail file too large. Max 15 MB allowed.');
   }
+
+  // Wait for the video to finish processing before setting a thumbnail
+  console.log(`[YouTube Thumbnail] Waiting for video ${request.videoId} to be ready...`);
+  await waitForYouTubeVideoReady(youtube, request.videoId);
+
+  console.log(`[YouTube Thumbnail] Video ${request.videoId} is ready, calling thumbnails.set...`);
 
   const response: any = await (youtube.thumbnails.set as any)({
     part: ['snippet'],
@@ -451,6 +497,8 @@ export async function setThumbnail(
       body: createReadStream(request.thumbnailPath),
     },
   });
+
+  console.log(`[YouTube Thumbnail] Thumbnail set SUCCESS for video ${request.videoId}: etag=${response.data.etag}, url=${response.data.items?.[0]?.url}`);
 
   return {
     etag: response.data.etag!,

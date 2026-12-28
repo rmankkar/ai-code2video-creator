@@ -827,7 +827,7 @@
         <label style="font-size:12px; color:var(--muted); margin-bottom:0; min-width:70px;">Thumbnail:</label>
         <input type="file" accept="image/*" id="youtubeThumbnailFile" style="flex:1;">
         <img id="youtubeThumbnailPreview" style="width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--border); display:none;">
-        <p class="hint" style="margin:6px 0 0 78px;">PNG/JPEG, max 2 MB, 16:9</p>
+        <p class="hint" style="margin:6px 0 0 78px;">PNG/JPEG, max 15 MB, 16:9</p>
       </div>
       <div class="input-row" style="margin-bottom:14px;">
         <input type="text" id="youtubeTitle" placeholder="Video title" style="width:100%; background:#0f0f16; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px 14px; font-size:15px;">
@@ -1474,9 +1474,11 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     };
   }
 
+  // refreshStatus needs polling to detect when async generations complete.
+  // refreshTopics does NOT need polling — topics only change on user actions,
+  // which already call refreshTopics() after completion.
   setInterval(() => {
     refreshStatus();
-    refreshTopics();
   }, 4000);
 
   // ---------- YouTube ----------

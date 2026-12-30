@@ -277,7 +277,48 @@ export class GoogleDriveService {
       failureCount: 0,
     };
 
+    // List existing files in the destination folder to avoid re-uploading duplicates
+    let existingByName = new Map<string, { id: string; size: string }>();
+    try {
+      const existingFiles = await this.listFiles(folderId);
+      for (const f of existingFiles) {
+        if (f.name && f.size !== undefined && f.size !== null) {
+          existingByName.set(f.name, { id: f.id!, size: f.size });
+        }
+      }
+    } catch {
+      // If listing fails, just proceed to upload everything
+    }
+
     for (const filePath of filePaths) {
+      const fileName = basename(filePath);
+      const existing = existingByName.get(fileName);
+
+      // Skip if a file with the same name and same size already exists in Drive
+      if (existing) {
+        try {
+          const localStats = statSync(filePath);
+          if (String(localStats.size) === existing.size) {
+            console.log(`  ⏭️  Skipped: ${fileName} (already exists, same size)`);
+            results.successful.push({
+              fileId: existing.id,
+              fileName,
+              webViewLink: '',
+              webContentLink: '',
+              size: localStats.size,
+              mimeType: this.getMimeType(filePath),
+              createdTime: '',
+            });
+            results.successCount++;
+            continue;
+          } else {
+            console.log(`  🔄 Re-uploading: ${fileName} (size changed)`);
+          }
+        } catch {
+          // If we can't stat the local file, just try to upload
+        }
+      }
+
       try {
         const result = await this.uploadFile({
           filePath,

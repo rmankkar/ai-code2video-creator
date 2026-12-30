@@ -698,6 +698,20 @@ export default script;
   res.json({ ok: true, started: true, topic: t, slug: dirs.slug, dir: dirs.dir });
 });
 
+app.post('/api/drive/upload-all', (req, res) => {
+  const { topic } = req.body as { topic?: string };
+  if (!topic || typeof topic !== 'string') {
+    return res.status(400).json({ error: 'topic is required' });
+  }
+  if (isRunning()) {
+    return res
+      .status(409)
+      .json({ error: `${currentKind} "${currentTopic}" is already running` });
+  }
+  res.json({ ok: true, started: true, topic });
+  spawnLog('upload:drive', topic, ['src/cli/uploadToDrive.ts', topic, '--all']);
+});
+
 app.post('/api/stop', (_req, res) => {
   if (!currentProcess) {
     return res.status(409).json({ error: 'No generation running' });

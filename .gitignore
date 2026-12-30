@@ -16,6 +16,9 @@ public
 src/generated/
 out
 build
+mockup_templates/
+.claude
+.agents
 
 # IDE
 .vscode/

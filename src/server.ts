@@ -334,6 +334,8 @@ app.get('/api/youtube/videos', (_req, res) => {
         const mp4 = resolve(dir, `${name}.mp4`);
         if (!existsSync(mp4)) return null;
         const stats = statSync(mp4);
+        // Prefer creation time (birthtime), fall back to modification time
+        const createdAt = stats.birthtimeMs > 0 ? stats.birthtimeMs : stats.mtimeMs;
         // Match to the most recent upload history entry for this video so we
         // know its YouTube videoId (needed to set a thumbnail).
         const historyEntry = history
@@ -349,12 +351,14 @@ app.get('/api/youtube/videos', (_req, res) => {
           slug: name,
           filePath: mp4,
           fileSize: stats.size,
+          createdAt,
           mp4Url: `/api/video/${name}`,
           videoId: historyEntry?.videoId || '',
         };
       })
       .filter((v): v is NonNullable<typeof v> => v !== null)
-      .sort((a, b) => b.name.localeCompare(a.name));
+      // Newest videos first (descending order of creation)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     res.json(videos);
   } catch (error) {
     res.status(500).json({ error: 'Failed to list videos' });

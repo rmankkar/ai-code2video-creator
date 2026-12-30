@@ -4,6 +4,9 @@
  * Usage: npm run upload:drive [options]
  */
 
+import { config } from 'dotenv';
+config();
+
 import { resolve } from 'path';
 import { createUploadManager } from '../services/uploadManager.js';
 

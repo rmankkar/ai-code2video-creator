@@ -4,7 +4,7 @@
  */
 
 import { resolve } from 'path';
-import { statSync, readdirSync } from 'fs';
+import { statSync, readdirSync, Dirent } from 'fs';
 import { GoogleDriveService, createGoogleDriveServiceFromEnv } from './googleDrive.js';
 import { TopicFolderOptions, UploadBatchResult, FolderResult } from '../types/googleDrive.js';
 
@@ -69,6 +69,8 @@ export interface UploadResult {
   audio?: UploadBatchResult;
   /** Video upload result */
   video?: UploadBatchResult;
+  /** Everything-in-folder upload result (when no explicit dirs given) */
+  all?: UploadBatchResult;
 }
 
 /**
@@ -97,6 +99,33 @@ function getAudioFiles(audioDir: string, generatedDir: string): string[] {
   // Note: Actual audio segment files are not easily enumerated without reading manifest
   // For now, we'll upload the manifest and captions, and the user can add segments manually
   return files;
+}
+
+/**
+ * Recursively collect all files inside a directory (used by --all when no explicit dirs given)
+ */
+function collectAllFiles(dirPath: string): string[] {
+  const results: string[] = [];
+
+  function walk(dir: string) {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const fullPath = resolve(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile()) {
+        results.push(fullPath);
+      }
+    }
+  }
+
+  walk(dirPath);
+  return results;
 }
 
 export class UploadManager {
@@ -289,7 +318,7 @@ export class UploadManager {
    * Upload all (script, audio, video) - uses same folder for all
    */
   async uploadAll(options: UploadAllOptions): Promise<UploadResult> {
-    const { topic, scriptDir, audioDir, generatedDir, videoPath, parentFolderId, includeTimestamp = true } = options;
+    const { topic, scriptDir, audioDir, generatedDir, videoPath, parentFolderId, includeTimestamp = false } = options;
 
     console.log(`\n🚀 Starting full upload for topic: ${topic}`);
     console.log('='.repeat(50));
@@ -299,6 +328,25 @@ export class UploadManager {
     console.log(`\n📁 Topic folder: ${folder.folderName} (${folder.webViewLink})`);
 
     const result: UploadResult = { folder };
+
+    // If no explicit directories or video path given, upload everything inside out/<topic>/
+    const outTopicDir = resolve('out', topic);
+    const useOutDirMode = !scriptDir && !audioDir && !generatedDir && !videoPath;
+
+    if (useOutDirMode) {
+      const allFiles = collectAllFiles(outTopicDir);
+      if (allFiles.length > 0) {
+        console.log('\nUploading ' + allFiles.length + ' files from out/' + topic + '/...');
+        result.all = await this.drive.uploadFiles(allFiles, folder.folderId);
+      } else {
+        console.log('\nNo files found in out/' + topic + '/');
+      }
+      console.log('\n' + '='.repeat(50));
+      console.log('Upload complete!');
+      console.log('   Folder: ' + folder.webViewLink);
+      if (result.all) console.log('   Files: ' + result.all.successCount + '/' + result.all.total + ' files');
+      return result;
+    }
 
     // Upload script files
     if (scriptDir !== 'skip') {

@@ -18,7 +18,7 @@ interface CliOptions {
   all?: boolean;
   parentFolderId?: string;
   parentFolderName?: string;
-  noTimestamp?: boolean;
+  timestamp?: boolean;
   scriptDir?: string;
   audioDir?: string;
   generatedDir?: string;
@@ -47,7 +47,7 @@ function parseArgs(): CliOptions {
   options.audio = args.includes('--audio');
   options.all = args.includes('--all');
   options.test = args.includes('--test');
-  options.noTimestamp = args.includes('--no-timestamp');
+  options.timestamp = args.includes('--timestamp');
 
   // Video path
   const videoIdx = args.indexOf('--video');
@@ -99,7 +99,7 @@ Options:
   --all                   Upload everything (script + audio + video)
   --parent-folder <id>    Parent folder ID to create topic folder under
   --parent-folder-name <name>  Parent folder name (will be resolved to ID)
-  --no-timestamp          Don't include timestamp in folder name
+  --timestamp             Include timestamp in folder name
   --script-dir <path>     Custom script directory (default: src/generated)
   --audio-dir <path>      Custom audio directory (default: public/audio)
   --generated-dir <path>  Custom generated directory (default: src/generated)
@@ -110,23 +110,23 @@ Examples:
   # Test connection
   npm run upload:drive -- --test
 
-  # Upload all for a topic
-  npm run upload:drive "AI Test Automation" --all --video out/video.mp4
+  # Upload all for a topic (auto-scans out/<topic>/)
+  npm run upload:drive -- "AI Test Automation" --all
 
   # Upload script only
-  npm run upload:drive "My Topic" --script
+  npm run upload:drive -- "My Topic" --script
 
   # Upload audio only
-  npm run upload:drive "My Topic" --audio
+  npm run upload:drive -- "My Topic" --audio
 
   # Upload video only
-  npm run upload:drive "My Topic" --video out/video.mp4
+  npm run upload:drive -- "My Topic" --video out/video.mp4
 
-  # Upload all without timestamp in folder name
-  npm run upload:drive "My Topic" --all --video out/video.mp4 --no-timestamp
+  # Upload all with timestamp in folder name
+  npm run upload:drive -- "My Topic" --all --timestamp
 
   # With custom parent folder
-  npm run upload:drive "My Topic" --all --video out/video.mp4 --parent-folder 1abc2def...
+  npm run upload:drive -- "My Topic" --all --parent-folder 1abc2def...
 
 Environment Variables Required (in .env):
   GOOGLE_DRIVE_AUTH_TYPE=oauth2
@@ -174,21 +174,16 @@ async function main() {
   try {
     const manager = createUploadManager();
     const parentFolderId = options.parentFolderId;
-    const includeTimestamp = !options.noTimestamp;
+    const includeTimestamp = options.timestamp;
 
     if (options.all) {
-      // Upload everything
-      if (!options.video) {
-        console.error('❌ --all requires --video <path> to be specified.');
-        process.exit(1);
-      }
-
+      // Upload everything - if no explicit dirs/video given, upload all of out/<topic>/
       await manager.uploadAll({
         topic: options.topic,
         scriptDir: options.scriptDir ? resolve(options.scriptDir) : undefined,
         audioDir: options.audioDir ? resolve(options.audioDir) : undefined,
         generatedDir: options.generatedDir ? resolve(options.generatedDir) : undefined,
-        videoPath: resolve(options.video),
+        videoPath: options.video ? resolve(options.video) : undefined,
         parentFolderId,
         includeTimestamp,
       });

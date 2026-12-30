@@ -34,7 +34,7 @@ npm run generate:script "AI in Gaming"   # 1️⃣ LLM writes structured script
 npm run generate:audio                   # 2️⃣ macOS `say` + ffmpeg → audio + captions
 npm run generate:metadata                # 3️⃣ NVIDIA NIM → YouTube metadata
 npx remotion render PixelPulseShort out.mp4 --enforce-audio-track  # 4️⃣ Remotion renders final video
-npm run upload:drive "My Topic" --all --video out/video.mp4  # 5️⃣ Upload to Google Drive (optional)
+npm run upload:drive -- "My Topic" --all  # 5️⃣ Upload to Google Drive (optional)
 # NEW: Import your own script JSON
 npm run generate:from-script "My Topic"   # 📥 Skip script gen, go straight to audio + metadata
 ```
@@ -295,7 +295,7 @@ npm run generate:all "AI in Gaming" && npx remotion render PixelPulseShort outpu
 npm run generate:from-script "My Topic"
 
 # With Google Drive upload
-npm run generate:all "AI in Gaming" && npx remotion render PixelPulseShort output/my-video.mp4 --enforce-audio-track && npm run upload:drive "AI in Gaming" --all --video output/my-video.mp4
+npm run generate:all "AI in Gaming" && npx remotion render PixelPulseShort output/my-video.mp4 --enforce-audio-track && npm run upload:drive -- "AI in Gaming" --all
 ```
 
 ### YouTube Shorts Metadata
@@ -336,26 +336,26 @@ Upload generated content (script, audio, video) to Google Drive:
 # Test connection
 npm run upload:drive:test
 
-# Upload all (script + audio + video) for a topic
-npm run upload:drive "AI Test Automation" --all --video out/video.mp4
+# Upload all (script + audio + video) for a topic — auto-scans out/<topic>/
+npm run upload:drive -- "AI Test Automation" --all
 
 # Upload script only
-npm run upload:drive "My Topic" --script
+npm run upload:drive -- "My Topic" --script
 
 # Upload audio only
-npm run upload:drive "My Topic" --audio
+npm run upload:drive -- "My Topic" --audio
 
 # Upload video only
-npm run upload:drive "My Topic" --video out/video.mp4
+npm run upload:drive -- "My Topic" --video out/video.mp4
 
 # Upload to specific parent folder
-npm run upload:drive "My Topic" --all --video out/video.mp4 --parent-folder 1abc2def...
+npm run upload:drive -- "My Topic" --all --parent-folder 1abc2def...
 
-# Upload without timestamp in folder name
-npm run upload:drive "My Topic" --all --video out/video.mp4 --no-timestamp
+# Upload with timestamp in folder name
+npm run upload:drive -- "My Topic" --all --timestamp
 ```
 
-**Upload creates:** A folder named `{topic}_{timestamp}` under the parent folder, containing:
+**Upload creates:** A folder named `{topic}` under the parent folder (no timestamp by default — add `--timestamp` if you want one), containing:
 - Script: `script.json`, `script.ts`, `composition-config.json`
 - Audio: `audio-manifest.json`, `captions.vtt`, audio segment files
 - Video: `video.mp4` (or your rendered file)

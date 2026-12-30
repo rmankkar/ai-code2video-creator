@@ -712,6 +712,16 @@ app.post('/api/drive/upload-all', (req, res) => {
   spawnLog('upload:drive', topic, ['src/cli/uploadToDrive.ts', topic, '--all']);
 });
 
+app.post('/api/drive/upload-all-topics', (_req, res) => {
+  if (isRunning()) {
+    return res
+      .status(409)
+      .json({ error: `${currentKind} "${currentTopic}" is already running` });
+  }
+  res.json({ ok: true, started: true });
+  spawnLog('upload:drive', 'all topics', ['src/cli/uploadToDrive.ts', '--all-topics']);
+});
+
 app.post('/api/stop', (_req, res) => {
   if (!currentProcess) {
     return res.status(409).json({ error: 'No generation running' });

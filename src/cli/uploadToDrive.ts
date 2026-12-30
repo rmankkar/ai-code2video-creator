@@ -7,6 +7,7 @@
 import { config } from 'dotenv';
 config();
 
+import { existsSync, readdirSync, statSync } from 'fs';
 import { resolve } from 'path';
 import { createUploadManager } from '../services/uploadManager.js';
 
@@ -24,6 +25,7 @@ interface CliOptions {
   generatedDir?: string;
   test?: boolean;
   help?: boolean;
+  allTopics?: boolean;
 }
 
 function parseArgs(): CliOptions {
@@ -48,6 +50,7 @@ function parseArgs(): CliOptions {
   options.all = args.includes('--all');
   options.test = args.includes('--test');
   options.timestamp = args.includes('--timestamp');
+  options.allTopics = args.includes('--all-topics');
 
   // Video path
   const videoIdx = args.indexOf('--video');
@@ -159,15 +162,23 @@ async function main() {
     process.exit(connected ? 0 : 1);
   }
 
-  // Topic is required for uploads
-  if (!options.topic) {
+  // Topic is required for uploads (unless --all-topics)
+  if (!options.topic && !options.allTopics) {
     console.error('❌ Topic is required. Use --help for usage.');
     process.exit(1);
   }
 
   // At least one upload type must be specified
-  if (!options.script && !options.audio && !options.video && !options.all) {
-    console.error('❌ At least one of --script, --audio, --video, or --all must be specified.');
+  if (
+    !options.script &&
+    !options.audio &&
+    !options.video &&
+    !options.all &&
+    !options.allTopics
+  ) {
+    console.error(
+      '❌ At least one of --script, --audio, --video, --all, or --all-topics must be specified.'
+    );
     process.exit(1);
   }
 
@@ -176,10 +187,46 @@ async function main() {
     const parentFolderId = options.parentFolderId;
     const includeTimestamp = options.timestamp;
 
+    // Upload all topics in out/ sequentially
+    if (options.allTopics) {
+      const outDir = resolve('out');
+      if (!existsSync(outDir)) {
+        console.error('❌ No out/ directory found');
+        process.exit(1);
+      }
+      const topics = readdirSync(outDir)
+        .map(name => ({ name, stat: statSync(resolve(outDir, name)) }))
+        .filter(({ stat }) => stat.isDirectory())
+        .map(({ name }) => name)
+        .sort();
+
+      if (topics.length === 0) {
+        console.log('⚠️  No topics found in out/');
+        process.exit(0);
+      }
+
+      console.log(`📂 Found ${topics.length} topic(s) in out/`);
+
+      for (const topic of topics) {
+        console.log(`\n══════════════════════════════════════════════`);
+        console.log(`📤 Uploading topic: ${topic}`);
+        console.log(`═════════════════════════════════════════════`);
+
+        await manager.uploadAll({
+          topic,
+          parentFolderId,
+          includeTimestamp,
+        });
+      }
+
+      console.log('\n✨ All topics uploaded!');
+      process.exit(0);
+    }
+
     if (options.all) {
       // Upload everything - if no explicit dirs/video given, upload all of out/<topic>/
       await manager.uploadAll({
-        topic: options.topic,
+        topic: options.topic!,
         scriptDir: options.scriptDir ? resolve(options.scriptDir) : undefined,
         audioDir: options.audioDir ? resolve(options.audioDir) : undefined,
         generatedDir: options.generatedDir ? resolve(options.generatedDir) : undefined,
@@ -191,7 +238,7 @@ async function main() {
       // Individual uploads
       if (options.script) {
         await manager.uploadScript({
-          topic: options.topic,
+          topic: options.topic!,
           scriptDir: options.scriptDir ? resolve(options.scriptDir) : undefined,
           parentFolderId,
           includeTimestamp,
@@ -200,7 +247,7 @@ async function main() {
 
       if (options.audio) {
         await manager.uploadAudio({
-          topic: options.topic,
+          topic: options.topic!,
           audioDir: options.audioDir ? resolve(options.audioDir) : undefined,
           generatedDir: options.generatedDir ? resolve(options.generatedDir) : undefined,
           parentFolderId,
@@ -210,7 +257,7 @@ async function main() {
 
       if (options.video) {
         await manager.uploadVideo({
-          topic: options.topic,
+          topic: options.topic!,
           videoPath: resolve(options.video),
           parentFolderId,
           includeTimestamp,

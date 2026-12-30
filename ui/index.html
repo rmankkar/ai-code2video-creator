@@ -797,6 +797,7 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">Video Library</span>
+        <button class="btn btn-sm btn-secondary" id="btnUploadAllDrive" onclick="uploadAllToDrive()" title="Upload all topics in out/ to Google Drive">☁️ Upload All to Drive</button>
       </div>
       <div class="library-filters">
         <input type="text" id="librarySearch" placeholder="Search videos…" oninput="filterLibrary()">
@@ -920,6 +921,7 @@
   const btnFetchTrends = document.getElementById('btnFetchTrends');
   const overlayHook = document.getElementById('overlayHook');
   const btnStop = document.getElementById('btnStop');
+  const btnUploadAllDrive = document.getElementById('btnUploadAllDrive');
   const selectedTopicDisplay = document.getElementById('selectedTopicDisplay');
   const trendingTopicsEl = document.getElementById('trendingTopics');
   const trendSearch = document.getElementById('trendSearch');
@@ -1048,6 +1050,7 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
     btnThumbnail.disabled = running;
     btnFetchTrends.disabled = running;
     btnStop.disabled = !running;
+    btnUploadAllDrive.disabled = running;
     document.querySelectorAll('.btn-library-regenerate').forEach(b => b.disabled = running);
     document.querySelectorAll('.btn-library-upload').forEach(b => b.disabled = running);
   }
@@ -1145,6 +1148,20 @@ let selectedTheme = localStorage.getItem('pp-theme') || 'pixelpulse';
       });
       log(`☁️ Started Drive upload "${name}"`, 'run');
       showToast('Drive upload started — check logs', 'ok');
+      refreshTopics();
+    } catch (e) {
+      log('❌ ' + e.message, 'err');
+      showToast('Failed to start Drive upload: ' + e.message, 'err');
+    }
+  }
+
+  async function uploadAllToDrive() {
+    try {
+      await api('/api/drive/upload-all-topics', {
+        method: 'POST',
+      });
+      log('☁️ Started Drive upload for all topics', 'run');
+      showToast('Drive upload started for all topics — check logs', 'ok');
       refreshTopics();
     } catch (e) {
       log('❌ ' + e.message, 'err');

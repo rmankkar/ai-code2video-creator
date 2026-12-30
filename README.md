@@ -339,6 +339,12 @@ npm run upload:drive:test
 # Upload all (script + audio + video) for a topic — auto-scans out/<topic>/
 npm run upload:drive -- "AI Test Automation" --all
 
+# Upload all topics in out/ sequentially
+npm run upload:drive -- --all-topics
+
+# Upload all topics with timestamp in folder names
+npm run upload:drive -- --all-topics --timestamp
+
 # Upload script only
 npm run upload:drive -- "My Topic" --script
 
@@ -354,6 +360,8 @@ npm run upload:drive -- "My Topic" --all --parent-folder 1abc2def...
 # Upload with timestamp in folder name
 npm run upload:drive -- "My Topic" --all --timestamp
 ```
+
+Or, from the UI: open the **Library** tab and click **☁️ Upload All to Drive** (to the right of the "Video Library" title). This uploads every topic folder in `out/` sequentially to Google Drive and streams progress to the Logs panel.
 
 **Upload creates:** A folder named `{topic}` under the parent folder (no timestamp by default — add `--timestamp` if you want one), containing:
 - Script: `script.json`, `script.ts`, `composition-config.json`
